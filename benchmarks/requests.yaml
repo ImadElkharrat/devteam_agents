@@ -1,0 +1,34 @@
+# Benchmark Requests
+# Used by the evaluation system to test the multi-agent pipeline.
+
+requests:
+  - id: students-api
+    name: "Student Management API"
+    prompt: "Create a student management API"
+    tags: [reference, crud]
+
+  - id: library-api
+    name: "Library Book-Loan API"
+    prompt: "Create a library book-loan API with due dates and fines"
+    tags: [business-rules]
+
+  - id: todo-api
+    name: "To-Do List API with Auth"
+    prompt: "Create a to-do list API with user accounts and JWT auth"
+    tags: [auth, security]
+
+  - id: inventory-api
+    name: "Inventory API"
+    prompt: "Create an inventory API with stock alerts"
+    tags: [relations, validation]
+
+  - id: blog-api
+    name: "Blog API"
+    prompt: "Create a blog API with comments and moderation roles"
+    tags: [rbac]
+
+  - id: ambiguous
+    name: "Ambiguous Request"
+    prompt: "Make something for a school"
+    tags: [adversarial, ambiguous]
+
