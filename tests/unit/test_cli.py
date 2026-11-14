@@ -30,3 +30,4 @@ def test_cli_run_skeleton() -> None:
     assert "Create a student API" in result.stdout
     assert "Verbose logging enabled" in result.stdout
     assert "Pipeline not yet implemented" in result.stdout
+
