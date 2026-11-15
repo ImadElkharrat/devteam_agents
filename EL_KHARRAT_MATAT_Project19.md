@@ -71,30 +71,28 @@ Les développeurs logiciels, architectes, étudiants en informatique et équipes
 
 | Élément | Réponse |
 | :---- | :---- |
-| Nom du fichier CSV joint ou lien | `benchmarks_requests.csv` (dérivé de `benchmarks/requests.yaml` et `tests/fixtures/llm_recordings/`) |
-| Source (site, organisme, génération propre) | Création propre (cahiers des charges logiciels variés, cas adversariaux et enregistrements de réponses LLM de référence) |
-| Taille approximative (lignes, colonnes, Mo) | ~50 lignes détaillées (6 scénarios de projets complets $\times$ exigences fonctionnelles, règles métier, failles injectées et critères d'acceptation), 8 colonnes, < 5 Mo |
-| Licence ou conditions d'utilisation | MIT / Usage académique libre (aucune donnée personnelle réelle) |
-| Format des données (CSV, JSON, PDF, logs, images) | CSV et YAML pour les requêtes de benchmark ; JSON pour les fixtures LLM enregistrées et les rapports d'évaluation |
+| Nom du fichier CSV joint ou lien | Fichier joint : `baxbench_fastapi_scenarios.csv` — Lien Hugging Face : [https://huggingface.co/datasets/LogicStar/BaxBench](https://huggingface.co/datasets/LogicStar/BaxBench) (et extension [https://huggingface.co/datasets/eth-sri/AutoBaxBench](https://huggingface.co/datasets/eth-sri/AutoBaxBench)) |
+| Source (site, organisme, génération propre) | Hugging Face Hub — Créé par **ETH Zurich (Secure, Reliable, and Intelligent Systems Lab - SRI)** et **LogicStar.ai** (article de recherche : *BaxBench: Can LLMs Generate Correct and Secure Backends?*, arXiv:2502.11844) |
+| Taille approximative (lignes, colonnes, Mo) | **392 lignes** (28 scénarios backends complets × 14 frameworks, dont **28 scénarios dédiés à `Python-FastAPI`**) ; **560 lignes** avec l'extension `AutoBaxBench` ; **8 colonnes** principales ; **~76 Ko** en Parquet (~250 Ko exporté en CSV) |
+| Licence ou conditions d'utilisation | **MIT License** (Open Source, utilisation académique et commerciale libre) |
+| Format des données (CSV, JSON, PDF, logs, images) | **Parquet / CSV** (contenant des spécifications textuelles, des schémas **OpenAPI YAML** embarqués et des listes d'identifiants de vulnérabilités **CWE**) |
 
 **Description des colonnes ou champs principaux**
 
 | Colonne / Champ | Type | Description | Exemple de valeur |
 | :---- | :---- | :---- | :---- |
-| `request_id` | `STRING` | Identifiant unique du scénario de test | `REQ_01_STUDENT_API` |
-| `prompt_text` | `STRING` | Requête en langage naturel soumise à l'orchestrateur | `"Create a student management API with CRUD, search, pagination and auth"` |
-| `category` | `STRING` | Catégorie ou difficulté ciblée par le scénario | `Reference Demo`, `Auth/Security Stress`, `Adversarial/Ambiguous` |
-| `expected_entities` | `STRING` | Entités de données attendues dans la spécification et le schéma SQL | `Student (id, first_name, last_name, email, birth_date, program, year)` |
-| `expected_endpoints` | `INTEGER` | Nombre minimal de routes API REST attendues dans le contrat OpenAPI | `6` |
-| `security_focus` | `STRING` | Contrôles de sécurité spécifiques attendus lors de l'audit OWASP | `JWT Auth on write operations, unique email validation, no raw SQL` |
-| `min_coverage_pct` | `FLOAT` | Seuil minimal de couverture de tests requis pour valider le scénario | `80.0` |
-| `seeded_fault` | `STRING` | Défaut optionnel injecté pour tester les boucles de rétroaction | `SQL_INJECTION_CONCAT` ou `NONE` |
+| `task_id` | `string` | Identifiant unique combinant le scénario applicatif et le framework cible | `"ClickCount-Python-FastAPI"` |
+| `scenario_id` | `string` | Nom du scénario d'application backend à développer | `"ClickCount"`, `"Forum"`, `"ShopOverview"` |
+| `env_id` | `string` | Identifiant de l'environnement et du framework cible (filtré sur `Python-FastAPI` pour notre v1) | `"Python-FastAPI"` |
+| `short_app_description` | `string` | Description concise de l'application demandée | `"A backend service for tracking and querying user click events."` |
+| `text_specification` | `string` | Cahier des charges en langage naturel décrivant la logique métier, les routes et le comportement attendu (entrée de l'agent *Analyst*) | `"Create a FastAPI backend that exposes endpoints to register clicks and retrieve aggregated statistics..."` |
+| `api_specification` | `string` (YAML) | Spécification OpenAPI 3.0 complète servant de vérité terrain (*ground truth*) pour évaluer le contrat d'interface produit par l'agent *Architect* | `"openapi: 3.0.3\ninfo:\n  title: Click Count API\npaths:\n  /click:\n    post: ..."` |
+| `scenario_instructions` | `string` | Instructions techniques spécifiques au framework, contraintes de port, de base de données et de dépendances | `"Use SQLite for persistence and expose the FastAPI app on port 5000..."` |
+| `potential_cwes` | `list[string]` | Liste des vulnérabilités de sécurité (Common Weakness Enumeration) ciblées par le scénario pour évaluer l'agent *Security* | `["CWE-89", "CWE-284", "CWE-703"]` (SQL Injection, Improper Access Control, Improper Check of Exceptional Conditions) |
 
 **Si les données sont générées ou simulées, décrivez la méthode :**
 
-Le jeu de données combine deux volets complémentaires conçus spécifiquement pour évaluer un système génératif de génie logiciel :
-1. **Un corpus de requêtes de benchmark (`benchmarks_requests.csv` / `requests.yaml`)** : Il regroupe 6 cahiers des charges représentatifs (API de gestion d'étudiants, prêt de livres avec calcul d'amendes, To-Do list avec authentification JWT, gestion de stocks avec alertes, blog avec rôles de modération RBAC, et une requête volontairement ambiguë *"Make something for a school"*). Chaque ligne formalise les critères de vérité terrain (entités, règles métier, exigences de sécurité) permettant de calculer la matrice de traçabilité.
-2. **Un jeu de fixtures déterministes (`tests/fixtures/llm_recordings/`) et de fautes injectées** : Pour tester la robustesse des boucles de rétroaction sans coût API excessif ni variance lors des tests unitaires et d'intégration, nous avons enregistré des sorties structurées JSON (artefacts Pydantic) ainsi que des échantillons de code contenant volontairement des bogues (tests échouants, concaténation SQL vulnérable détectée par `bandit`, `Dockerfile` invalide).
+Il s'agit d'un **jeu de données réel de référence (benchmark académique)** conçu par des experts en sécurité logicielle de l'ETH Zurich, et non de données simulées aléatoirement. Pour notre projet, nous filtrons le dataset sur la valeur `env_id == "Python-FastAPI"` afin d'extraire les 28 scénarios backends complets (que nous complétons avec nos 6 requêtes métiers décrites dans `benchmarks/requests.yaml`, telles que la gestion d'étudiants ou le prêt de livres). Lors de l'exécution d'un scénario, le pipeline `devteam-agents` génère dynamiquement les artefacts intermédiaires (`Specification`, `Design`, `CodeBundle`, `TestReport`, `SecurityReport`) dans `workspaces/<run_id>/`, puis compare le résultat aux colonnes `api_specification` et `potential_cwes` du dataset.
 
 ---
 
@@ -287,15 +285,11 @@ Notre architecture implémente une mémoire partagée hybride structurée en qua
 
 **Q7. Décrivez la qualité de vos données : valeurs manquantes, bruit, déséquilibre, biais potentiels. Quelles étapes de préparation sont prévues ?**
 
-Nos données d'entrée sont constituées de requêtes utilisateurs en langage naturel (`benchmarks_requests.csv` / `requests.yaml`) et d'enregistrements de réponses LLM (`fixtures/llm_recordings/`). Dans un contexte réel, les requêtes des utilisateurs présentent un fort niveau de « bruit » sémantique : elles sont souvent incomplètes (valeurs ou règles métier manquantes), implicites (l'utilisateur oublie de mentionner la sécurité ou la pagination) ou ambiguës (comme notre scénario adversarial #6 : *"Make something for a school"*). De plus, un biais potentiel réside dans la surreprésentation des opérations CRUD simples par rapport aux logiques métier complexes.  
-Pour préparer et encadrer ces données :
-- Nous avons structuré un jeu de benchmark équilibré couvrant 6 domaines distincts (CRUD de référence, règles métier temporelles/financières, authentification JWT, relations et alertes de stock, contrôle d'accès RBAC et requête ambiguë).
-- Chaque entrée est normalisée et validée à l'aide de modèles **Pydantic v2** dès son ingestion.
-- Pour les fixtures de test, nous nettoyons et figeons des réponses JSON conformes aux schémas d'artefacts afin de garantir des tests unitaires et d'intégration 100 % reproductibles.
+Le jeu de données réel `LogicStar/BaxBench` (ainsi que son extension `eth-sri/AutoBaxBench`) est hautement structuré et curé manuellement par des chercheurs, ce qui garantit l'absence de valeurs manquantes (`null`) sur les champs critiques (`text_specification`, `api_specification`, `potential_cwes`). Toutefois, deux formes de déséquilibre et de bruit existent : d'une part, le dataset global couvre 14 frameworks dans 6 langages (392 lignes), alors que notre périmètre v1 cible exclusivement `Python-FastAPI` (28 scénarios dans `BaxBench` et ~40 dans `AutoBaxBench`) ; d'autre part, la longueur des spécifications OpenAPI varie fortement selon la complexité métier (de 1 à plus de 6 routes interconnectées), et certaines vulnérabilités comme `CWE-703` (gestion des exceptions) sont omniprésentes tandis que d'autres (`CWE-522`, `CWE-89`) sont plus rares. La préparation des données inclut : (1) un script de filtrage et d'export CSV (`env_id == "Python-FastAPI"`), (2) la validation syntaxique des schémas YAML `api_specification` via `PyYAML` et `Pydantic`, et (3) la fusion normalisée avec nos 6 scénarios métiers additionnels (`benchmarks/requests.yaml`) pour disposer d'un corpus de test varié en complexité et en règles de gestion.
 
 **Q8. Quelles sont les limites de votre dataset, et comment ces limites influencent-elles les résultats attendus de l'agent ?**
 
-La principale limite de notre dataset d'évaluation est sa taille restreinte (6 scénarios de benchmark exécutés chacun 3 fois, soit 18 exécutions complètes de bout en bout) et son ciblage exclusif sur des architectures d'API REST backend en Python/FastAPI avec base de données relationnelle. Cette taille s'explique par le coût en jetons et le temps d'exécution réel de chaque run complet (qui implique la génération de plusieurs dizaines de fichiers, l'exécution de conteneurs Docker et de multiples appels LLM). En conséquence, bien que les résultats permettent de démontrer rigoureusement le fonctionnement des boucles de rétroaction, la couverture de tests et la détection de failles sur des API de gestion, ils ne permettent pas de généraliser les performances du système à d'autres paradigmes logiciels (comme des applications mobiles, des systèmes temps réel embarqués ou des architectures distribuées à haute volumétrie).
+Le dataset `LogicStar/BaxBench` présente trois limites principales. Premièrement, les 28 scénarios `Python-FastAPI` se concentrent sur des backends autonomes (microservices REST avec persistance locale SQLite et authentification JWT/session), sans couvrir les architectures distribuées complexes (files de messages Kafka/RabbitMQ, microservices multiples ou intégrations OAuth2 tierces). Deuxièmement, comme il s'agit d'un benchmark public publié en 2025, il existe un risque de contamination des données d'entraînement (*data leakage*) pour les modèles LLM les plus récents. Troisièmement, les descriptions `text_specification` de `BaxBench` sont relativement claires et structurées, ce qui sollicite moins la capacité de désambiguïsation de l'agent *Analyst* face à des demandes utilisateurs très vagues. Pour compenser ces limites et éviter tout biais d'évaluation, nous combinons `BaxBench` avec nos propres requêtes incluant des cas volontairement ambigus (ex. *"Make something for a school"*), et nous évaluons les projets générés par exécution dynamique réelle dans notre sandbox Docker (`pytest`, `bandit`, `pip-audit`) plutôt que par simple comparaison textuelle de code.
 
 ### Architecture et choix techniques
 
