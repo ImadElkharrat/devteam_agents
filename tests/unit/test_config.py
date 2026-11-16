@@ -143,6 +143,13 @@ class TestLoadSettings:
         assert settings.llm.provider == LLMProvider.GOOGLE
         assert settings.llm.api_key == "google-test-key"
 
+    def test_path_overrides(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        monkeypatch.setenv("DATA_DIR", str(tmp_path / "d"))
+        monkeypatch.setenv("WORKSPACES_DIR", str(tmp_path / "w"))
+        settings = load_settings()
+        assert settings.data_dir == tmp_path / "d"
+        assert settings.workspaces_dir == tmp_path / "w"
+
     def test_load_from_env_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Settings can be loaded from an explicit .env file."""
         # Clear env vars so the .env file is the only source

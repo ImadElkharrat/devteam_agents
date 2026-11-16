@@ -64,6 +64,7 @@ class Settings:
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     project_root: Path = field(default_factory=Path.cwd)
     workspaces_dir: Path = field(default_factory=lambda: Path.cwd() / "workspaces")
+    data_dir: Path = field(default_factory=lambda: Path.cwd() / "data")
 
 
 # Map each provider to the environment variable holding its API key.
@@ -117,8 +118,12 @@ def load_settings(env_file: Path | None = None) -> Settings:
         format=LogFormat(log_format_str),
     )
 
+    root = Path.cwd()
     return Settings(
         llm=llm,
         budget=budget,
         logging=logging_cfg,
+        project_root=root,
+        workspaces_dir=Path(os.getenv("WORKSPACES_DIR", str(root / "workspaces"))),
+        data_dir=Path(os.getenv("DATA_DIR", str(root / "data"))),
     )

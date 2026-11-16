@@ -18,10 +18,11 @@ dependencies = [
     "langgraph>=0.2.0",
     "pydantic>=2.0",
     "python-dotenv>=1.0",
-    "typer[all]>=0.12",
+    "typer>=0.12",
     "rich>=13.0",
     "sqlalchemy>=2.0",
     "httpx>=0.27",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pre-commit>=3.8",
+    "types-PyYAML>=6.0",
 ]
 
 [project.scripts]
@@ -62,6 +64,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"scripts/**" = [
+    "T201",    # print is the output of CLI scripts
+    "INP001",  # scripts are not a package
+]
 "tests/**" = [
     "S101",    # assert detected
     "PLR2004", # magic value used in comparison
@@ -71,11 +77,16 @@ ignore = [
     "SLF001",  # private member access in tests
 ]
 
+[tool.ruff.lint.flake8-type-checking]
+# Pydantic needs annotation types at runtime.
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["devteam"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not live'"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "live: tests that require a real LLM API call (deselect with '-m not live')",

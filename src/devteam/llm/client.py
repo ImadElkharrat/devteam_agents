@@ -5,15 +5,18 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.runnables import RunnableLambda
-from pydantic import BaseModel, ValidationError
+from langchain_core.runnables import Runnable, RunnableLambda
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from devteam.config import LLMConfig, LLMProvider
+
+if TYPE_CHECKING:
+    from langchain_core.callbacks import CallbackManagerForLLMRun
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +45,10 @@ class FakeLLM(BaseChatModel):
 
     def _generate(
         self,
-        _messages: list[BaseMessage],
-        _stop: list[str] | None = None,
-        **_kwargs: Any,
+        messages: list[BaseMessage],  # noqa: ARG002 - signature imposed by BaseChatModel
+        stop: list[str] | None = None,  # noqa: ARG002
+        run_manager: CallbackManagerForLLMRun | None = None,  # noqa: ARG002
+        **kwargs: Any,  # noqa: ARG002
     ) -> ChatResult:
         if not self.responses:
             response_val: Any = "Fake response"
@@ -108,18 +112,19 @@ def create_chat_model(config: LLMConfig) -> BaseChatModel:
             api_key=config.api_key,  # type: ignore[arg-type]
             temperature=config.temperature,
             max_retries=config.max_retries,
-            request_timeout=config.request_timeout,
+            timeout=config.request_timeout,
         )
 
     if config.provider == LLMProvider.ANTHROPIC:
         from langchain_anthropic import ChatAnthropic  # noqa: PLC0415
 
         return ChatAnthropic(
-            model=config.model,  # type: ignore[arg-type]
-            api_key=config.api_key,  # type: ignore[arg-type]
+            model_name=config.model,
+            api_key=SecretStr(config.api_key),
             temperature=config.temperature,
             max_retries=config.max_retries,
             timeout=config.request_timeout,
+            stop=None,
         )
 
     if config.provider == LLMProvider.GOOGLE:
@@ -127,7 +132,7 @@ def create_chat_model(config: LLMConfig) -> BaseChatModel:
 
         return ChatGoogleGenerativeAI(
             model=config.model,
-            google_api_key=config.api_key,  # type: ignore[arg-type]
+            google_api_key=config.api_key,
             temperature=config.temperature,
             max_retries=config.max_retries,
             request_timeout=config.request_timeout,
@@ -185,7 +190,7 @@ class LLMClient:
         """
         messages = _build_messages(system, prompt)
 
-        model = self.model
+        model: Runnable[Any, Any] = self.model
         if json_mode and hasattr(model, "bind"):
             model = model.bind(response_format={"type": "json_object"})
 
