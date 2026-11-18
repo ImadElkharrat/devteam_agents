@@ -1,0 +1,116 @@
+{
+  "title": "Student Management API",
+  "summary": "RESTful API for managing student records with CRUD operations, search, pagination, validation, and authentication for write operations.",
+  "actors": [
+    {"name": "Admin", "description": "Authenticated user who can create, update, and delete students."},
+    {"name": "Reader", "description": "Any user who can read and search student records."}
+  ],
+  "functional_requirements": [
+    {
+      "id": "FR-001",
+      "title": "Create student",
+      "description": "An authenticated admin can create a new student record with first name, last name, email, birth date, program, and enrollment year.",
+      "priority": "must",
+      "actors": ["Admin"],
+      "acceptance_criteria": [
+        {"given": "a valid student payload with all required fields", "when": "POST /students is called with authentication", "then": "HTTP 201 is returned with the created student including a generated id"}
+      ]
+    },
+    {
+      "id": "FR-002",
+      "title": "Get student by ID",
+      "description": "Any user can retrieve a single student by their unique identifier.",
+      "priority": "must",
+      "actors": ["Reader", "Admin"],
+      "acceptance_criteria": [
+        {"given": "an existing student with id=1", "when": "GET /students/1 is called", "then": "HTTP 200 is returned with the student data"},
+        {"given": "no student with id=999", "when": "GET /students/999 is called", "then": "HTTP 404 is returned with an error message"}
+      ]
+    },
+    {
+      "id": "FR-003",
+      "title": "List students with pagination",
+      "description": "Any user can list students with offset-based pagination.",
+      "priority": "must",
+      "actors": ["Reader", "Admin"],
+      "acceptance_criteria": [
+        {"given": "10 students exist in the database", "when": "GET /students?limit=5&offset=0 is called", "then": "HTTP 200 is returned with the first 5 students"}
+      ]
+    },
+    {
+      "id": "FR-004",
+      "title": "Update student",
+      "description": "An authenticated admin can update an existing student's fields.",
+      "priority": "must",
+      "actors": ["Admin"],
+      "acceptance_criteria": [
+        {"given": "an existing student with id=1", "when": "PUT /students/1 is called with updated data and authentication", "then": "HTTP 200 is returned with the updated student"}
+      ]
+    },
+    {
+      "id": "FR-005",
+      "title": "Delete student",
+      "description": "An authenticated admin can delete a student by ID.",
+      "priority": "must",
+      "actors": ["Admin"],
+      "acceptance_criteria": [
+        {"given": "an existing student with id=1", "when": "DELETE /students/1 is called with authentication", "then": "HTTP 204 is returned and the student is removed from the database"}
+      ]
+    },
+    {
+      "id": "FR-006",
+      "title": "Unique email constraint",
+      "description": "No two students can share the same email address.",
+      "priority": "must",
+      "actors": ["Admin"],
+      "acceptance_criteria": [
+        {"given": "a student with email john@test.com already exists", "when": "POST /students is called with the same email", "then": "HTTP 409 is returned with a conflict error message"}
+      ]
+    },
+    {
+      "id": "FR-007",
+      "title": "Search students",
+      "description": "Any user can search students by name or email substring.",
+      "priority": "should",
+      "actors": ["Reader", "Admin"],
+      "acceptance_criteria": [
+        {"given": "students with names containing 'John'", "when": "GET /students?search=John is called", "then": "HTTP 200 is returned with only the matching students"}
+      ]
+    }
+  ],
+  "non_functional_requirements": [
+    {"id": "NFR-001", "category": "security", "description": "Write operations (POST, PUT, DELETE) require authentication via API key in X-API-Key header."},
+    {"id": "NFR-002", "category": "validation", "description": "Email must be a valid email format. Birth date must be in the past. Enrollment year must be between 2000 and the current year."},
+    {"id": "NFR-003", "category": "performance", "description": "API responses should return within 200ms for typical requests under normal load.", "metric": "p95 < 200ms"}
+  ],
+  "entities": [
+    {
+      "name": "Student",
+      "description": "A student record in the management system.",
+      "fields": [
+        {"name": "id", "type": "integer", "required": true, "unique": true, "constraints": ["auto-generated", "primary key"]},
+        {"name": "first_name", "type": "string", "required": true, "unique": false, "constraints": ["min length 1", "max length 100"]},
+        {"name": "last_name", "type": "string", "required": true, "unique": false, "constraints": ["min length 1", "max length 100"]},
+        {"name": "email", "type": "string", "required": true, "unique": true, "constraints": ["valid email format"]},
+        {"name": "birth_date", "type": "date", "required": true, "unique": false, "constraints": ["must be in the past"]},
+        {"name": "program", "type": "string", "required": true, "unique": false, "constraints": ["min length 1"]},
+        {"name": "enrollment_year", "type": "integer", "required": true, "unique": false, "constraints": ["between 2000 and current year"]}
+      ]
+    }
+  ],
+  "assumptions": [
+    "SQLite is acceptable as the database for v1.",
+    "Authentication will use a simple API key mechanism rather than full OAuth.",
+    "No role-based access control beyond authenticated vs unauthenticated.",
+    "Pagination defaults to limit=20 if not specified by the caller.",
+    "Student IDs are auto-incremented integers."
+  ],
+  "out_of_scope": [
+    "Student enrollment in courses",
+    "Grade management",
+    "File uploads such as student photos",
+    "Email notifications",
+    "Batch import and export"
+  ],
+  "open_questions": []
+}

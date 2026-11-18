@@ -1,0 +1,144 @@
+{
+  "architecture_style": "Layered (Router -> Service -> Repository -> Model)",
+  "layers": [
+    {"name": "API Layer", "description": "FastAPI routers handling HTTP requests and responses.", "modules": ["app/routers/students.py", "app/routers/health.py"]},
+    {"name": "Service Layer", "description": "Business logic and validation.", "modules": ["app/services/student_service.py"]},
+    {"name": "Repository Layer", "description": "Data access via SQLAlchemy.", "modules": ["app/repositories/student_repository.py"]},
+    {"name": "Model Layer", "description": "SQLAlchemy ORM models and Pydantic schemas.", "modules": ["app/models/student.py", "app/schemas/student.py"]}
+  ],
+  "file_manifest": [
+    {"path": "app/__init__.py", "purpose": "Package init", "requirement_ids": []},
+    {"path": "app/main.py", "purpose": "FastAPI application entry point with lifespan and router registration", "requirement_ids": ["FR-001"]},
+    {"path": "app/config.py", "purpose": "Application configuration from environment variables", "requirement_ids": ["NFR-001"]},
+    {"path": "app/database.py", "purpose": "SQLAlchemy engine and session factory for SQLite", "requirement_ids": ["FR-001"]},
+    {"path": "app/models/__init__.py", "purpose": "Models package init", "requirement_ids": []},
+    {"path": "app/models/student.py", "purpose": "SQLAlchemy Student ORM model", "requirement_ids": ["FR-001", "FR-006"]},
+    {"path": "app/schemas/__init__.py", "purpose": "Schemas package init", "requirement_ids": []},
+    {"path": "app/schemas/student.py", "purpose": "Pydantic request and response schemas for Student", "requirement_ids": ["FR-001", "FR-004", "NFR-002"]},
+    {"path": "app/routers/__init__.py", "purpose": "Routers package init", "requirement_ids": []},
+    {"path": "app/routers/students.py", "purpose": "Student CRUD endpoints", "requirement_ids": ["FR-001", "FR-002", "FR-003", "FR-004", "FR-005", "FR-007"]},
+    {"path": "app/routers/health.py", "purpose": "Health check endpoint returning 200 OK", "requirement_ids": []},
+    {"path": "app/services/__init__.py", "purpose": "Services package init", "requirement_ids": []},
+    {"path": "app/services/student_service.py", "purpose": "Student business logic and validation", "requirement_ids": ["FR-001", "FR-002", "FR-003", "FR-004", "FR-005", "FR-006", "FR-007"]},
+    {"path": "app/repositories/__init__.py", "purpose": "Repositories package init", "requirement_ids": []},
+    {"path": "app/repositories/student_repository.py", "purpose": "Student data access layer with SQLAlchemy queries", "requirement_ids": ["FR-001", "FR-002", "FR-003", "FR-004", "FR-005", "FR-006"]},
+    {"path": "app/auth.py", "purpose": "API key authentication dependency", "requirement_ids": ["NFR-001"]},
+    {"path": "requirements.txt", "purpose": "Pinned Python dependencies", "requirement_ids": []}
+  ],
+  "data_model": [
+    {
+      "name": "students",
+      "columns": [
+        {"name": "id", "type": "INTEGER", "nullable": false, "primary_key": true, "unique": true},
+        {"name": "first_name", "type": "VARCHAR(100)", "nullable": false},
+        {"name": "last_name", "type": "VARCHAR(100)", "nullable": false},
+        {"name": "email", "type": "VARCHAR(255)", "nullable": false, "unique": true},
+        {"name": "birth_date", "type": "DATE", "nullable": false},
+        {"name": "program", "type": "VARCHAR(200)", "nullable": false},
+        {"name": "enrollment_year", "type": "INTEGER", "nullable": false}
+      ],
+      "requirement_ids": ["FR-001", "FR-006"]
+    }
+  ],
+  "api_contract": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "summary": "Health check endpoint",
+      "request_schema": null,
+      "response_schema": "{\"status\": \"ok\"}",
+      "status_codes": {"200": "Service is healthy"},
+      "auth_required": false,
+      "requirement_ids": []
+    },
+    {
+      "method": "POST",
+      "path": "/students",
+      "summary": "Create a new student",
+      "request_schema": "StudentCreate",
+      "response_schema": "StudentResponse",
+      "status_codes": {"201": "Created", "409": "Email already exists", "422": "Validation error"},
+      "auth_required": true,
+      "requirement_ids": ["FR-001", "FR-006", "NFR-001"]
+    },
+    {
+      "method": "GET",
+      "path": "/students",
+      "summary": "List students with pagination and optional search",
+      "request_schema": null,
+      "response_schema": "list[StudentResponse]",
+      "status_codes": {"200": "Success"},
+      "auth_required": false,
+      "requirement_ids": ["FR-003", "FR-007"]
+    },
+    {
+      "method": "GET",
+      "path": "/students/{id}",
+      "summary": "Get a student by ID",
+      "request_schema": null,
+      "response_schema": "StudentResponse",
+      "status_codes": {"200": "Found", "404": "Not found"},
+      "auth_required": false,
+      "requirement_ids": ["FR-002"]
+    },
+    {
+      "method": "PUT",
+      "path": "/students/{id}",
+      "summary": "Update an existing student",
+      "request_schema": "StudentUpdate",
+      "response_schema": "StudentResponse",
+      "status_codes": {"200": "Updated", "404": "Not found", "409": "Email conflict", "422": "Validation error"},
+      "auth_required": true,
+      "requirement_ids": ["FR-004", "NFR-001"]
+    },
+    {
+      "method": "DELETE",
+      "path": "/students/{id}",
+      "summary": "Delete a student",
+      "request_schema": null,
+      "response_schema": null,
+      "status_codes": {"204": "Deleted", "404": "Not found"},
+      "auth_required": true,
+      "requirement_ids": ["FR-005", "NFR-001"]
+    }
+  ],
+  "dependencies": [
+    {"name": "fastapi", "version": "0.115.0"},
+    {"name": "uvicorn", "version": "0.32.0"},
+    {"name": "sqlalchemy", "version": "2.0.36"},
+    {"name": "pydantic", "version": "2.10.0"},
+    {"name": "python-dotenv", "version": "1.0.1"},
+    {"name": "email-validator", "version": "2.2.0"}
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Use SQLite for data persistence",
+      "decision": "Use SQLite as the database engine via SQLAlchemy.",
+      "rationale": "Simple, file-based, no server setup required. Sufficient for v1.",
+      "alternatives": ["PostgreSQL - overkill for v1", "In-memory only - no persistence across restarts"],
+      "requirement_ids": ["FR-001"]
+    },
+    {
+      "id": "ADR-002",
+      "title": "API key authentication",
+      "decision": "Use a simple API key passed via X-API-Key header for write operations.",
+      "rationale": "Meets the security requirement with minimal complexity for v1.",
+      "alternatives": ["OAuth2 - too complex for v1", "JWT tokens - requires token management"],
+      "requirement_ids": ["NFR-001"]
+    },
+    {
+      "id": "ADR-003",
+      "title": "Layered architecture",
+      "decision": "Use Router to Service to Repository layered architecture.",
+      "rationale": "Clear separation of concerns, testable layers, standard pattern for FastAPI projects.",
+      "alternatives": ["Flat structure - harder to maintain", "Hexagonal architecture - over-engineered for v1"],
+      "requirement_ids": ["FR-001"]
+    }
+  ],
+  "security_controls": [
+    {"threat": "Unauthorized write access", "control": "API key required via X-API-Key header for POST, PUT, DELETE operations", "requirement_ids": ["NFR-001"]},
+    {"threat": "SQL injection", "control": "Use SQLAlchemy ORM with parameterized queries exclusively; no raw SQL", "requirement_ids": ["FR-001"]},
+    {"threat": "Invalid input data", "control": "Pydantic validation on all request bodies with email format and date validation", "requirement_ids": ["NFR-002"]}
+  ]
+}
