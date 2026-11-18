@@ -1,0 +1,24 @@
+{
+  "test_generation": {
+    "files": [
+      {
+        "path": "tests/conftest.py",
+        "content": "\"\"\"Shared test fixtures.\"\"\"\nimport pytest\nfrom fastapi.testclient import TestClient\nfrom app.main import app\n\n\n@pytest.fixture()\ndef client():\n    \"\"\"Fresh TestClient for each test.\"\"\"\n    with TestClient(app) as c:\n        yield c\n"
+      },
+      {
+        "path": "tests/test_students.py",
+        "content": "\"\"\"Tests for the Student Management API.\"\"\"\n\n\ndef test_health_endpoint(client):\n    \"\"\"GET /health returns 200.\"\"\"\n    response = client.get(\"/health\")\n    assert response.status_code == 200\n\n\ndef test_fr001_create_student_success(client):\n    \"\"\"FR-001: Given a valid payload, When POST /students, Then 201.\"\"\"\n    payload = {\"email\": \"alice@example.com\"}\n    response = client.post(\"/students\", json=payload)\n    assert response.status_code == 201\n    data = response.json()\n    assert data[\"email\"] == \"alice@example.com\"\n\n\ndef test_fr002_duplicate_email_rejected(client):\n    \"\"\"FR-002: Given an existing email, When POST /students, Then 409.\"\"\"\n    payload = {\"email\": \"dup@example.com\"}\n    client.post(\"/students\", json=payload)\n    response = client.post(\"/students\", json=payload)\n    assert response.status_code == 409\n"
+      }
+    ],
+    "notes": "Generated tests covering FR-001 (create student), FR-002 (duplicate email), and health endpoint."
+  },
+  "failure_classification": {
+    "analyses": [
+      {
+        "test_name": "tests/test_students.py::test_fr002_duplicate_email_rejected",
+        "classification": "code_bug",
+        "reasoning": "The API returns 400 instead of 409 for duplicate email. The spec requires 409 Conflict."
+      }
+    ]
+  }
+}
