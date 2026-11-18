@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 class AnalystAgent(BaseAgent):
     """Specialist that produces a testable :class:`Specification` from a :class:`UserRequest`."""
 
-    name: ClassVar[str] = AgentName.ANALYST
+    name: ClassVar[AgentName] = AgentName.ANALYST
     output_schema: ClassVar[type[Artifact]] = Specification
 
     # ---- prompt building --------------------------------------------------
@@ -54,9 +54,7 @@ class AnalystAgent(BaseAgent):
 
         reference_openapi = ctx.extra.get("reference_openapi")
         if reference_openapi:
-            parts.append(
-                f"\n## Reference OpenAPI Contract\n```yaml\n{reference_openapi}\n```"
-            )
+            parts.append(f"\n## Reference OpenAPI Contract\n```yaml\n{reference_openapi}\n```")
 
         if ctx.feedback:
             parts.append(f"\n## Feedback from downstream agent\n{ctx.feedback}")

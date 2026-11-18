@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 class ArchitectAgent(BaseAgent):
     """Specialist that produces a :class:`Design` from a :class:`Specification`."""
 
-    name: ClassVar[str] = AgentName.ARCHITECT
+    name: ClassVar[AgentName] = AgentName.ARCHITECT
     output_schema: ClassVar[type[Artifact]] = Design
 
     # ---- prompt building --------------------------------------------------
@@ -59,8 +59,7 @@ class ArchitectAgent(BaseAgent):
             )
         elif reference_openapi:
             parts.append(
-                "\n## Reference OpenAPI (guidance, not strict)\n"
-                f"```yaml\n{reference_openapi}\n```"
+                f"\n## Reference OpenAPI (guidance, not strict)\n```yaml\n{reference_openapi}\n```"
             )
 
         if ctx.feedback:
@@ -84,9 +83,7 @@ class ArchitectAgent(BaseAgent):
             msg = "Expected Design artifact"  # pragma: no cover
             raise TypeError(msg)
 
-        has_health = any(
-            e.method == "GET" and e.path == "/health" for e in artifact.api_contract
-        )
+        has_health = any(e.method == "GET" and e.path == "/health" for e in artifact.api_contract)
         if not has_health:
             msg = (
                 "Design is missing the mandatory GET /health endpoint. "

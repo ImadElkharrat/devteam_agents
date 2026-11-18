@@ -7,31 +7,90 @@ A team of specialized AI agents (Analyst, Architect, Developer, Tester, Security
 ## Quick Start
 
 ```bash
-# Clone and enter the project
-git clone <repo-url>
-cd devteam-agents
-
 # Create a virtual environment
 python -m venv .venv
-.venv\Scripts\activate   # Windows
-# source .venv/bin/activate  # Linux/macOS
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Linux/macOS
 
 # Install in editable mode with dev dependencies
 pip install -e ".[dev]"
 
 # Copy and fill in your environment config
-copy .env.example .env   # then edit .env with your API keys
+copy .env.example .env          # then edit .env with your API keys
 
 # Verify the installation
 devteam --help
-
-# Run tests
 pytest
 ```
 
+Generated projects target **Python 3.11** (their pinned dependencies may not have wheels for newer versions).
+
+## Progress
+
+| Phase | Content | Status |
+|---|---|---|
+| 0 | Skeleton, config, `LLMClient` + `FakeLLM`, CLI | ✅ |
+| 1 | Protocol (Pydantic artifacts, messages), SQLite memory, git workspace | ✅ |
+| 2 | `BaseAgent`, Analyst, Architect | ✅ |
+| 3 | Developer (batch generation, static checks, patch mode) | ✅ |
+| 4 | Tester + Docker sandbox | ⏳ |
+| 5 | Security + DevOps | ⏳ |
+| 6 | LangGraph orchestrator with feedback loops | ⏳ |
+| 7 | Evaluation + benchmark | ⏳ |
+| 8 | CLI / API / dashboard | ⏳ |
+
 ## Project Structure
 
-See `IMPLEMENTATION_PLAN.md` for the full architecture and phased roadmap.
+```
+src/devteam/
+├── config.py              # settings from .env
+├── cli.py                 # `devteam` command
+├── llm/client.py          # provider-agnostic LLM wrapper, FakeLLM for tests
+├── protocol/              # inter-agent contract
+│   ├── artifacts.py       #   Specification, Design, CodeBundle, TestReport, ...
+│   └── messages.py        #   Message envelope, FeedbackPayload, Decision
+├── memory/
+│   ├── store.py           # SQLite: runs, versioned artifacts, messages, decisions
+│   └── workspace.py       # workspaces/<run_id>/: safe file access + git
+├── agents/
+│   ├── base.py            # BaseAgent: prompt → LLM → validate → store
+│   ├── analyst.py         # request → Specification
+│   ├── architect.py       # Specification → Design
+│   ├── developer.py       # Design → code + CodeBundle (generation / patch)
+│   └── prompts/*.md       # system prompts (never inline in Python)
+├── tools/
+│   ├── static_checks.py   # ruff + import resolution on generated code
+│   └── project_runner.py  # install + start a generated project, probe /health
+├── datasets/              # BaxBench loader, benchmark corpus
+├── orchestrator/          # (Phase 6)
+└── evaluation/            # (Phase 7)
+
+tests/
+├── unit/                        # one test file per module
+└── fixtures/llm_recordings/     # recorded LLM answers (deterministic tests)
+
+data/                # BaxBench FastAPI scenarios (see data/README.md)
+benchmarks/          # our benchmark requests
+scripts/             # dataset preparation, demo
+docs/architecture.md # design decisions
+```
+
+## Useful Commands
+
+```bash
+pytest                                   # unit tests (no network, no real LLM)
+pytest -m live                           # network tests: Hugging Face + install/start a generated project
+ruff check . && ruff format --check .    # lint + format
+mypy src                                 # strict type checking
+python scripts/prepare_dataset.py        # re-download the BaxBench scenarios
+python scripts/demo_phase1.py            # demo of the shared memory and workspace
+```
+
+## Documentation
+
+- `docs/architecture.md` — non-obvious design decisions, per phase
+- `data/README.md` — dataset source, columns and preparation
+- `.agent/rules/project.md` — project conventions
 
 ## License
 

@@ -25,6 +25,7 @@ from devteam.protocol.artifacts import Artifact, ArtifactRef
 if TYPE_CHECKING:
     from devteam.llm.client import LLMClient
     from devteam.memory.store import MemoryStore
+    from devteam.protocol.messages import AgentName
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,7 @@ class BaseAgent(ABC):
     to persist domain-specific decisions.
     """
 
-    name: ClassVar[str]
+    name: ClassVar[AgentName]
     """Agent name matching :class:`~devteam.protocol.messages.AgentName`."""
 
     output_schema: ClassVar[type[Artifact]]

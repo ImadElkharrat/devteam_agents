@@ -1,8 +1,9 @@
-"""Specialist agents (Phase 2+)."""
+"""Specialist agents: Analyst, Architect, Developer (Tester, Security, DevOps to come)."""
 
 from devteam.agents.analyst import AnalystAgent
 from devteam.agents.architect import ArchitectAgent
 from devteam.agents.base import AgentContext, AgentResult, BaseAgent
+from devteam.agents.developer import DeveloperAgent, DeveloperError
 
 __all__ = [
     "AgentContext",
@@ -10,4 +11,6 @@ __all__ = [
     "AnalystAgent",
     "ArchitectAgent",
     "BaseAgent",
+    "DeveloperAgent",
+    "DeveloperError",
 ]

@@ -45,7 +45,8 @@ def _design_without_health() -> dict:
     """Return a Design dict with the GET /health endpoint removed."""
     design = _load_fixture("architect_students_api.json")
     design["api_contract"] = [
-        ep for ep in design["api_contract"]
+        ep
+        for ep in design["api_contract"]
         if not (ep["method"] == "GET" and ep["path"] == "/health")
     ]
     return design
