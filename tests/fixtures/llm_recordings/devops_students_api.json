@@ -1,0 +1,32 @@
+{
+  "files": [
+    {
+      "path": "Dockerfile",
+      "content": "# ---- builder: install pinned dependencies ----\nFROM python:3.11-slim AS builder\nWORKDIR /build\nCOPY requirements.txt .\nRUN pip install --no-cache-dir --prefix=/install -r requirements.txt\n\n# ---- runtime: minimal image, non-root user ----\nFROM python:3.11-slim\nENV PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1\nRUN useradd --create-home --uid 10001 appuser \\\n    && mkdir -p /data \\\n    && chown appuser:appuser /data\nWORKDIR /app\nCOPY --from=builder /install /usr/local\nCOPY app ./app\nUSER appuser\nEXPOSE 8000\nHEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \\\n    CMD python -c \"import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status == 200 else 1)\"\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]\n"
+    },
+    {
+      "path": ".dockerignore",
+      "content": ".git\n.github\n.env\n.venv\n__pycache__\n*.pyc\n*.db\ntests\n"
+    },
+    {
+      "path": "docker-compose.yml",
+      "content": "services:\n  api:\n    build: .\n    ports:\n      - \"8000:8000\"\n    env_file: .env\n    volumes:\n      - students-data:/data\n    healthcheck:\n      test: [\"CMD\", \"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\"]\n      interval: 30s\n      timeout: 3s\n      retries: 3\n\nvolumes:\n  students-data:\n"
+    },
+    {
+      "path": ".env.example",
+      "content": "# Copy to .env and fill in. Never commit the real .env.\nDATABASE_URL=sqlite:////data/students.db\n# Required for POST/PUT/DELETE (X-API-Key header). Leave empty to disable writes.\nAPI_KEY=\n"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "content": "name: CI\n\non:\n  push:\n  pull_request:\n\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.11\"\n      - run: pip install ruff\n      - run: ruff check .\n\n  test:\n    needs: lint\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.11\"\n      - run: pip install -r requirements.txt pytest pytest-cov httpx\n      - run: pytest --cov=app\n\n  security:\n    needs: lint\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.11\"\n      - run: pip install bandit pip-audit\n      - run: bandit -r app\n      - run: pip-audit -r requirements.txt\n\n  build:\n    needs: [test, security]\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: docker build -t students-api .\n"
+    },
+    {
+      "path": "Makefile",
+      "content": ".PHONY: install run test lint docker-build docker-run\n\ninstall:\n\tpip install -r requirements.txt\n\nrun:\n\tuvicorn app.main:app --reload\n\ntest:\n\tpytest --cov=app\n\nlint:\n\truff check .\n\ndocker-build:\n\tdocker build -t students-api .\n\ndocker-run:\n\tdocker run --rm -p 8000:8000 --env-file .env students-api\n"
+    },
+    {
+      "path": "README.md",
+      "content": "# Student Management API\n\nCRUD API for students (create, list with pagination and search, update, delete), built with FastAPI and SQLite.\n\n## Run locally (Python 3.11)\n\n```bash\ncp .env.example .env      # set API_KEY to enable write operations\nmake install\nmake run                  # http://127.0.0.1:8000/docs\n```\n\n## Run with Docker\n\n```bash\ncp .env.example .env\ndocker compose up --build\n```\n\n## Configuration\n\n| Variable | Description |\n|---|---|\n| `DATABASE_URL` | SQLAlchemy URL (default: SQLite file in `/data`) |\n| `API_KEY` | Key expected in the `X-API-Key` header for POST/PUT/DELETE |\n\n## Health check\n\n`GET /health` returns `{\"status\": \"ok\"}` with HTTP 200.\n"
+    }
+  ]
+}

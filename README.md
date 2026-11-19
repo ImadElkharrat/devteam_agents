@@ -33,8 +33,8 @@ Generated projects target **Python 3.11** (their pinned dependencies may not hav
 | 1 | Protocol (Pydantic artifacts, messages), SQLite memory, git workspace | ✅ |
 | 2 | `BaseAgent`, Analyst, Architect | ✅ |
 | 3 | Developer (batch generation, static checks, patch mode) | ✅ |
-| 4 | Tester + Docker sandbox | ⏳ |
-| 5 | Security + DevOps | ⏳ |
+| 4 | Tester + Docker sandbox | ✅ |
+| 5 | Security (bandit, detect-secrets, pip-audit, LLM/OWASP review) + DevOps (Dockerfile, compose, CI, real build + /health) | ✅ |
 | 6 | LangGraph orchestrator with feedback loops | ⏳ |
 | 7 | Evaluation + benchmark | ⏳ |
 | 8 | CLI / API / dashboard | ⏳ |
@@ -57,10 +57,16 @@ src/devteam/
 │   ├── analyst.py         # request → Specification
 │   ├── architect.py       # Specification → Design
 │   ├── developer.py       # Design → code + CodeBundle (generation / patch)
+│   ├── tester.py          # spec-driven tests run in the Docker sandbox → TestReport
+│   ├── security.py        # scanners + LLM review (OWASP) → SecurityReport
+│   ├── devops.py          # Dockerfile, compose, CI, real build + /health → DeploymentPackage
 │   └── prompts/*.md       # system prompts (never inline in Python)
 ├── tools/
 │   ├── static_checks.py   # ruff + import resolution on generated code
-│   └── project_runner.py  # install + start a generated project, probe /health
+│   ├── project_runner.py  # install + start a generated project, probe /health
+│   ├── sandbox.py         # Docker sandbox for running generated tests
+│   ├── security_scans.py  # bandit, detect-secrets, pip-audit → findings (CWE + OWASP)
+│   └── docker_build.py    # docker build + container smoke test
 ├── datasets/              # BaxBench loader, benchmark corpus
 ├── orchestrator/          # (Phase 6)
 └── evaluation/            # (Phase 7)
@@ -79,7 +85,7 @@ docs/architecture.md # design decisions
 
 ```bash
 pytest                                   # unit tests (no network, no real LLM)
-pytest -m live                           # network tests: Hugging Face + install/start a generated project
+pytest -m live                           # network/Docker tests: Hugging Face, pip-audit, install + docker build of a generated project
 ruff check . && ruff format --check .    # lint + format
 mypy src                                 # strict type checking
 python scripts/prepare_dataset.py        # re-download the BaxBench scenarios

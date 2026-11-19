@@ -459,6 +459,13 @@ class FindingStatus(StrEnum):
     ACCEPTED = "accepted"
 
 
+class FindingScope(StrEnum):
+    """Where the fix belongs: code bug → Developer, design flaw → Architect (§3.2)."""
+
+    CODE = "code"
+    DESIGN = "design"
+
+
 class SecurityFinding(ProtocolModel):
     id: str = Field(min_length=1)
     title: str = Field(min_length=1)
@@ -471,6 +478,7 @@ class SecurityFinding(ProtocolModel):
     description: str = ""
     remediation: str = ""
     status: FindingStatus = FindingStatus.OPEN
+    scope: FindingScope = FindingScope.CODE
 
     @model_validator(mode="before")
     @classmethod

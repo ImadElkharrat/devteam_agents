@@ -48,3 +48,22 @@ Living document: non-obvious decisions, recorded as they are made (see `IMPLEMEN
 - **Static checks after every batch, without installing anything**: ruff restricted to "cannot run" rules (`E9,F63,F7,F82`), plus an AST import checker. Local imports must resolve to a file *and* a defined name; third-party imports must belong to a declared dependency (`DEP001`). Imports pointing to manifest files not written yet are accepted, then everything is checked again once all files exist. Failures are sent back to the LLM with the exact issue list; after `max_retries` the agent raises `DeveloperError` carrying the issues (a `DEP001` is a design gap for the orchestrator to route to the Architect in Phase 6).
 - **Patch mode uses exact search/replace edits** on the files named in `ctx.extra["affected_files"]` only. Each `search` must match exactly once; a patch touching another file is rejected; a patch that breaks the static checks is rolled back before retrying.
 - **Acceptance check (`tools/project_runner.py`)** installs the project in a throwaway venv with the target Python (3.11), imports `app.main:app`, starts uvicorn and probes `GET /health`. It needs the network and runs code on the host, so it is only used in the `live` test; Phase 4 moves execution to the Docker sandbox.
+
+## Phase 5 — Security & DevOps
+
+### Security (`agents/security.py`, `tools/security_scans.py`)
+
+- **Scanners first, LLM second.** bandit, detect-secrets and pip-audit run deterministically; their results are passed to the LLM ("do not repeat"), which only looks for logic flaws (access control, authentication, insecure design). An LLM finding identical to a scanner finding (same file, line and CWE) is dropped.
+- **Severity policy.** bandit under-rates exploitable patterns (string-built SQL is MEDIUM with LOW confidence; hard-coded passwords are LOW). Checks that detect a directly exploitable pattern (`B608` SQL, `B602`/`B605` shell, `B105-B107` passwords, `eval`/`exec`, unsafe deserialization) are raised to HIGH so they block. Checks that only flag a risky *import* (`B404`) keep bandit's rating.
+- **Evidence or no block.** LLM findings must cite a file and line that exist in the workspace (paths are resolved through `Workspace`, so `../` is rejected); otherwise they become `needs_review`. Every finding has a CWE and an OWASP Top 10 2021 category (from the LLM if valid, else from a CWE→OWASP table).
+- **`scope` on findings** (`code` / `design`, added to `SecurityFinding`) tells the Phase 6 router whether to send the finding to the Developer or to the Architect.
+- **Test files are not scanned**: fake credentials and `assert` are normal there.
+- **pip-audit** audits the exact pins (`--no-deps --disable-pip`, no installation) but needs the network and gives no severity: vulnerabilities default to MEDIUM (reported and scored, not blocking). When a scanner cannot run, a non-blocking `needs_review` marker is recorded instead of failing the audit.
+
+### DevOps (`agents/devops.py`, `tools/docker_build.py`)
+
+- The LLM writes 7 files; **static validation** runs before any build: multi-stage, every `FROM` is `python:3.11` (pinned wheels exist for 3.11), final `USER` is not root, `EXPOSE` present, uvicorn on `0.0.0.0` with the right entrypoint, CI has lint → test → security → build, Makefile recipes use TABs, `.dockerignore` excludes `.env`, and **every env var read by the code** (`os.environ` / `os.getenv`) is declared in `.env.example`.
+- Then a **real `docker build`**, the container runs with memory/CPU limits and its port published on `127.0.0.1` only, and `GET /health` must return 200. The container is always removed; the image too unless `keep_image=True`.
+- Validation problems and build/runtime logs are fed back to the LLM. After `max_retries`, `DevOpsError(stage, log)` carries the evidence for the DevOps → Developer edge (Phase 6).
+- Without Docker, the files are still written but the package says `build_succeeded=False` with an explicit log, so the evaluator scores deployability accordingly instead of pretending.
+- The first build on a machine can be very slow (base image + dependency download; 41 min measured here, cached afterwards), hence a 30-minute default `build_timeout`.
