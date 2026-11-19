@@ -35,8 +35,8 @@ Generated projects target **Python 3.11** (their pinned dependencies may not hav
 | 3 | Developer (batch generation, static checks, patch mode) | ✅ |
 | 4 | Tester + Docker sandbox | ✅ |
 | 5 | Security (bandit, detect-secrets, pip-audit, LLM/OWASP review) + DevOps (Dockerfile, compose, CI, real build + /health) | ✅ |
-| 6 | LangGraph orchestrator with feedback loops | ⏳ |
-| 7 | Evaluation + benchmark | ⏳ |
+| 6 | LangGraph orchestrator with feedback loops | ✅ |
+| 7 | Evaluation (6 weighted metrics, traceability, LLM judge, reports) + benchmark runner | ✅ |
 | 8 | CLI / API / dashboard | ⏳ |
 
 ## Project Structure
@@ -69,7 +69,7 @@ src/devteam/
 │   └── docker_build.py    # docker build + container smoke test
 ├── datasets/              # BaxBench loader, benchmark corpus
 ├── orchestrator/          # (Phase 6)
-└── evaluation/            # (Phase 7)
+└── evaluation/            # metrics, LLM judge, evaluator, reports, benchmark runner
 
 tests/
 ├── unit/                        # one test file per module
@@ -90,6 +90,7 @@ ruff check . && ruff format --check .    # lint + format
 mypy src                                 # strict type checking
 python scripts/prepare_dataset.py        # re-download the BaxBench scenarios
 python scripts/demo_phase1.py            # demo of the shared memory and workspace
+python scripts/run_benchmark.py          # benchmark: 6 requests x 3 runs -> reports/benchmark-*/summary.md
 ```
 
 ## Documentation

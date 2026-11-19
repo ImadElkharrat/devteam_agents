@@ -582,6 +582,10 @@ class EvaluationReport(Artifact):
     judge_scores: dict[str, float] = Field(default_factory=dict)
     traceability: list[TraceabilityRow] = Field(default_factory=list)
     loop_history: dict[str, int] = Field(default_factory=dict)
+    process_metrics: dict[str, float] = Field(
+        default_factory=dict,
+        description="Tokens, duration, total loops... (§8.3), reported apart from the score",
+    )
     threshold: float = Field(default=70.0, ge=0, le=100)
     summary: str = ""
 

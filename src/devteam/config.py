@@ -60,6 +60,8 @@ class Settings:
     """Top-level application settings."""
 
     llm: LLMConfig = field(default_factory=LLMConfig)
+    judge: LLMConfig = field(default_factory=LLMConfig)
+    """LLM-as-judge (§8.2): ideally a different model than the generators."""
     budget: BudgetConfig = field(default_factory=BudgetConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     project_root: Path = field(default_factory=Path.cwd)
@@ -106,6 +108,17 @@ def load_settings(env_file: Path | None = None) -> Settings:
         request_timeout=int(os.getenv("LLM_REQUEST_TIMEOUT", "120")),
     )
 
+    judge_provider = LLMProvider((os.getenv("JUDGE_PROVIDER") or provider.value).lower())
+    judge_key_var = _API_KEY_ENV_VARS.get(judge_provider, "")
+    judge = LLMConfig(
+        provider=judge_provider,
+        model=os.getenv("JUDGE_MODEL") or llm.model,
+        api_key=os.getenv(judge_key_var, "") if judge_key_var else "",
+        temperature=float(os.getenv("JUDGE_TEMPERATURE") or "0.0"),
+        max_retries=llm.max_retries,
+        request_timeout=llm.request_timeout,
+    )
+
     budget = BudgetConfig(
         max_tokens_per_run=int(os.getenv("MAX_TOKENS_PER_RUN", "500000")),
         max_wall_time_seconds=int(os.getenv("MAX_WALL_TIME_SECONDS", "3600")),
@@ -121,6 +134,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     root = Path.cwd()
     return Settings(
         llm=llm,
+        judge=judge,
         budget=budget,
         logging=logging_cfg,
         project_root=root,

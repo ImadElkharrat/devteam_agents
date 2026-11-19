@@ -90,3 +90,18 @@ Living document: non-obvious decisions, recorded as they are made (see `IMPLEMEN
 - **Event Streaming**:
   - `EventEmitter` dispatches structured `OrchestratorEvent`s (`RUN_STARTED`, `AGENT_STARTED`, `AGENT_FINISHED`, `FEEDBACK_SENT`, `LOOP_EXHAUSTED`, `BUDGET_EXCEEDED`, `RUN_COMPLETED`) for CLI/UI and test observability.
 
+
+## Phase 7 — Evaluation (`src/devteam/evaluation/`)
+
+- **Hard metrics only in the /100 score** (`metrics.py`, weights of plan §8.1). Each dimension comes with a `details` string saying exactly how it was measured, so a score can always be explained:
+  - *Requirements coverage*: share of **functional** requirements with at least one *passing* test (traceability matrix). NFRs are not counted: most are not testable by a unit test.
+  - *Test health*: half pass rate, half coverage relative to the target (capped).
+  - *Code quality*: ruff issue density (5 points per issue per 100 LOC). `B008` is ignored because `Depends(...)` defaults are the idiomatic FastAPI style; line length follows the project (100). Code that cannot run (undefined names, syntax) is capped at 40. Duplication and mypy are not measured (documented limitation).
+  - *Security*: 100 minus penalties per **open** finding (critical 40, high 25, medium 10, low 3), half for dependency CVEs, 25 per secret.
+  - *Deployability*: build 40 + healthy container 40 + valid CI workflow 20 (same checker as the DevOps agent).
+  - *Documentation & consistency*: README 30 + API contract vs **routes actually declared in the code** 50 (AST: `@router.get(...)` with `APIRouter(prefix=...)`, path params normalized; Jaccard similarity) + manifest files present 20. Prefixes passed to `include_router(prefix=...)` are not resolved.
+- **LLM judge reported separately** (`judge.py`): fixed rubric in `prompts/judge_system.md` (4 criteria, 1-5 with anchors, evidence required). A verdict must grade every criterion exactly once. The judge never changes the /100 score; if it fails, the evaluation still completes. `JUDGE_PROVIDER` / `JUDGE_MODEL` select another model, and the report warns when judge and generators are the same model (self-preference bias).
+- **Loop history** comes from the orchestrator state when available, otherwise it is rebuilt from the `LOOP_TRIGGER` decisions in the store, so a report can be regenerated later from the database alone.
+- **Evaluator backward edge**: `recommend_route()` maps the weakest dimension to the agent owning it (`DIMENSION_OWNERS`). It is not wired into the graph yet: the orchestrator can call it after DevOps.
+- **Reports** go to `reports/runs/<run_id>/evaluation_report.{md,json}` (git-ignored), never into the generated project.
+- **Benchmark** (`benchmark.py`, `scripts/run_benchmark.py`): the pipeline is injected, so the runner is tested with a fake pipeline. The real one (`make_pipeline`) gives each agent its own `LLMClient` to count tokens per agent. A crashed run is recorded as failed (score `None`) and the benchmark continues. *Success* = pipeline completed **and** score ≥ threshold. Outputs: `summary.md` (comparison table: mean ± std, success rate, judge, loops, tokens, duration, mean per dimension), `results.csv`, `results.json`.

@@ -141,7 +141,7 @@ def _check_compose(text: str) -> list[str]:
     return []
 
 
-def _check_ci(text: str) -> list[str]:
+def check_ci_workflow(text: str) -> list[str]:
     try:
         data = yaml.safe_load(text)
     except yaml.YAMLError as exc:
@@ -197,7 +197,7 @@ def validate_deployment_files(
         return [f"Missing files: {', '.join(missing)}"]
     problems = _check_dockerfile(files["Dockerfile"], entrypoint)
     problems += _check_compose(files["docker-compose.yml"])
-    problems += _check_ci(files[CI_WORKFLOW])
+    problems += check_ci_workflow(files[CI_WORKFLOW])
     problems += _check_makefile(files["Makefile"])
 
     declared = {
