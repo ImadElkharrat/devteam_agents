@@ -67,3 +67,26 @@ Living document: non-obvious decisions, recorded as they are made (see `IMPLEMEN
 - Validation problems and build/runtime logs are fed back to the LLM. After `max_retries`, `DevOpsError(stage, log)` carries the evidence for the DevOps → Developer edge (Phase 6).
 - Without Docker, the files are still written but the package says `build_succeeded=False` with an explicit log, so the evaluator scores deployability accordingly instead of pretending.
 - The first build on a machine can be very slow (base image + dependency download; 41 min measured here, cached afterwards), hence a 30-minute default `build_timeout`.
+
+## Phase 6 — Orchestrator with loops (`src/devteam/orchestrator/`)
+
+### State Machine & LangGraph Integration
+
+- **Explicit `StateGraph` over `GraphState`**: LangGraph coordinates all specialist agents as nodes. The graph state tracks the run ID, curated context (`extra`), latest versioned artifact references (`artifacts`), iteration counters per backward edge (`iterations`), total loop count, resource budget, status, errors, and visited history.
+- **Node-level state commit**: In LangGraph, conditional routing functions are read-only branching predicates that cannot commit state mutations. Therefore, node functions evaluate outcomes and update `state` (updating `status`, `iterations`, `pending_feedback`, `affected_files`, and `next_node`) directly before returning, ensuring LangGraph commits all state mutations to the channel and checkpointer.
+- **Backward Edges (§3.2)**:
+  1. `Architect -> Analyst`: Triggers if the specification contains unresolved open questions or ambiguity. Analyst clarifies assumptions.
+  2. `Developer -> Architect`: Triggers on `DeveloperError` (e.g. missing dependency or infeasible manifest). Architect updates dependencies/ADRs.
+  3. `Tester -> Developer`: Triggers on test failures classified as `CODE_BUG` or coverage shortfall. Developer enters patch mode on affected files.
+  4. `Tester -> Analyst`: Triggers on test failures classified as `SPEC_GAP` (behavior not specified). Analyst adds missing requirements.
+  5. `Security -> Developer`: Triggers on blocking findings with `scope == FindingScope.CODE` (e.g. SQLi / CWE-89). Developer patches vulnerable code.
+  6. `Security -> Architect`: Triggers on blocking findings with `scope == FindingScope.DESIGN` (e.g. missing auth / CWE-284). Architect adds security controls.
+  7. `DevOps -> Developer`: Triggers when container build or `/health` smoke test fails (`DevOpsError` or `DeploymentPackage` failure). Developer fixes entrypoint or imports.
+- **Safeguards & Loop Exhaustion**:
+  - `BudgetTracker` enforces per-edge caps (default 3 iterations), total loop limits (default 10 loops), token caps, and wall-time limits.
+  - When a cap is exceeded, the orchestrator logs an `ESCALATION` decision in shared memory, dispatches an `ESCALATION` message, emits `LOOP_EXHAUSTED` or `BUDGET_EXCEEDED` events, transitions `status` to `RunStatus.PARTIAL`, and halts at `END` gracefully with no unhandled crashes.
+- **Checkpointing (`SqliteSaver`)**:
+  - Integrated with LangGraph's native SQLite checkpointer (`SqliteSaver` from `langgraph.checkpoint.sqlite`), saving full state at every node transition under `thread_id=str(run_id)`.
+- **Event Streaming**:
+  - `EventEmitter` dispatches structured `OrchestratorEvent`s (`RUN_STARTED`, `AGENT_STARTED`, `AGENT_FINISHED`, `FEEDBACK_SENT`, `LOOP_EXHAUSTED`, `BUDGET_EXCEEDED`, `RUN_COMPLETED`) for CLI/UI and test observability.
+
