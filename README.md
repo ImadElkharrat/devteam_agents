@@ -37,7 +37,8 @@ Generated projects target **Python 3.11** (their pinned dependencies may not hav
 | 5 | Security (bandit, detect-secrets, pip-audit, LLM/OWASP review) + DevOps (Dockerfile, compose, CI, real build + /health) | ✅ |
 | 6 | LangGraph orchestrator with feedback loops | ✅ |
 | 7 | Evaluation (6 weighted metrics, traceability, LLM judge, reports) + benchmark runner | ✅ |
-| 8 | CLI / API / dashboard | ⏳ |
+| 8 | CLI / API / dashboard | ✅ |
+| 9 | Documentation, final report with screenshots of real runs | ✅ (benchmark with a real LLM still to run) |
 
 ## Project Structure
 
@@ -91,11 +92,17 @@ mypy src                                 # strict type checking
 python scripts/prepare_dataset.py        # re-download the BaxBench scenarios
 python scripts/demo_phase1.py            # demo of the shared memory and workspace
 python scripts/run_benchmark.py          # benchmark: 6 requests x 3 runs -> reports/benchmark-*/summary.md
+python scripts/update_report.py          # insert the latest benchmark table into the final report
+python scripts/replay_demo.py            # full real run with recorded LLM answers (no API key, Docker needed)
+python scripts/replay_demo.py --with-loop  # same, with an injected bug -> tester->developer loop
+python scripts/capture_screenshots.py    # screenshots of the dashboard and API for the report
 ```
 
 ## Documentation
 
-- `docs/architecture.md` — non-obvious design decisions, per phase
+- `docs/architecture.md` — architecture overview, then design decisions per phase
+- `docs/protocol.md` — inter-agent protocol: messages, artifacts, versioning, backward edges
+- `docs/report/rapport_final.md` — final report (French) with screenshots in `docs/report/img/`
 - `data/README.md` — dataset source, columns and preparation
 - `.agent/rules/project.md` — project conventions
 

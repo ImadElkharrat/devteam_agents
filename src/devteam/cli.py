@@ -58,8 +58,7 @@ def _format_event(event: OrchestratorEvent) -> None:
     if event.event_type == EventType.RUN_STARTED:
         console.print(
             Panel(
-                f"[bold green]Run started:[/bold green] {event.run_id}\n"
-                f"[dim]{event.message}[/dim]",
+                f"[bold green]Run started:[/bold green] {event.run_id}\n[dim]{event.message}[/dim]",
                 title="🚀 Pipeline Initialized",
                 border_style="green",
             ),
@@ -75,15 +74,19 @@ def _format_event(event: OrchestratorEvent) -> None:
     elif event.event_type == EventType.FEEDBACK_SENT:
         # Backward edge feedback loop
         data = event.data
-        from_agent = data.get("from", "Unknown").upper()
-        to_agent = data.get("to", "Unknown").upper()
-        reason = data.get("reason", "Feedback required")
+        # The orchestrator emits {"edge": "tester->developer", "iteration": n, "feedback": {...}}
+        edge = str(data.get("edge", "unknown->unknown"))
+        from_agent, _, to_agent = (part.upper() for part in edge.partition("->"))
+        feedback = data.get("feedback") or {}
+        reason = event.message.split(": ", 1)[-1] if ": " in event.message else event.message
+        iteration = data.get("iteration")
         console.print(
             Panel(
-                f"[bold red]↩ FEEDBACK LOOP TRIGGERED:[/bold red] {from_agent} ➔ {to_agent}\n"
+                f"[bold red]↩ FEEDBACK LOOP TRIGGERED:[/bold red] {from_agent} ➔ {to_agent}"
+                f"{f' (iteration {iteration})' if iteration else ''}\n"
                 f"[yellow]Reason:[/yellow] {reason}\n"
-                f"[yellow]What failed:[/yellow] {data.get('what_failed', 'N/A')}\n"
-                f"[yellow]Expected change:[/yellow] {data.get('expected_change', 'N/A')}",
+                f"[yellow]What failed:[/yellow] {feedback.get('what_failed', 'N/A')}\n"
+                f"[yellow]Expected change:[/yellow] {feedback.get('expected_change', 'N/A')}",
                 title="🔄 Backward Edge Activated",
                 border_style="red",
             ),
@@ -151,9 +154,7 @@ def _handle_evaluation(
     console.print("\n[bold cyan]Running automated evaluation & quality gate...[/bold cyan]")
     try:
         judge = (
-            Judge(LLMClient(settings.judge))
-            if settings.llm.provider != LLMProvider.FAKE
-            else None
+            Judge(LLMClient(settings.judge)) if settings.llm.provider != LLMProvider.FAKE else None
         )
         evaluator = Evaluator(
             memory=memory,

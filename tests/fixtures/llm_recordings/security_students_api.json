@@ -1,0 +1,16 @@
+{
+  "summary": "Write endpoints are protected by a constant-time API key check, queries go through the SQLAlchemy ORM and inputs are validated by Pydantic. One hardening point: the list endpoint has no rate limiting.",
+  "findings": [
+    {
+      "title": "No rate limiting on the public list/search endpoint",
+      "severity": "low",
+      "cwe": "CWE-770",
+      "owasp": "API4:2023",
+      "file": "app/routers/students.py",
+      "line": 45,
+      "description": "GET /students can be called without limit; search uses ILIKE scans.",
+      "remediation": "Add a rate limiter (e.g. slowapi) in front of the list endpoint.",
+      "scope": "code"
+    }
+  ]
+}

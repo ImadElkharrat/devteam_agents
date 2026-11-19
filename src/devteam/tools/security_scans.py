@@ -252,17 +252,21 @@ def run_pip_audit(
     except json.JSONDecodeError as exc:
         raise ScanError(f"pip-audit returned invalid JSON: {result.stderr.strip()[-300:]}") from exc
 
-    return [
-        DependencyVulnerability(
-            package=dep["name"],
-            installed_version=dep["version"],
-            vuln_id=vuln["id"],
-            severity=Severity.MEDIUM,
-            fixed_versions=vuln.get("fix_versions", []),
-        )
-        for dep in report.get("dependencies", [])
-        for vuln in dep.get("vulns", [])
-    ]
+    # pip-audit can list the same advisory several times for one package: keep one.
+    vulnerabilities: dict[tuple[str, str], DependencyVulnerability] = {}
+    for dep in report.get("dependencies", []):
+        for vuln in dep.get("vulns", []):
+            vulnerabilities.setdefault(
+                (dep["name"].lower(), vuln["id"]),
+                DependencyVulnerability(
+                    package=dep["name"],
+                    installed_version=dep["version"],
+                    vuln_id=vuln["id"],
+                    severity=Severity.MEDIUM,
+                    fixed_versions=vuln.get("fix_versions", []),
+                ),
+            )
+    return list(vulnerabilities.values())
 
 
 def scan_unavailable(tool: FindingSource, error: Exception) -> SecurityFinding:

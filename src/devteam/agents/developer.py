@@ -138,6 +138,19 @@ def apply_patch(original: str, patch: FilePatch) -> str:
     return text
 
 
+def code_files(ws: Workspace) -> list[str]:
+    """Application files the Developer owns: everything except the Tester's tests.
+
+    Test files import test tooling (``pytest``) that is not a dependency of the
+    generated project, so checking them would reject correct patches (DEP001).
+    """
+    return [
+        p
+        for p in ws.list_files()
+        if not p.startswith("tests/") and not p.rsplit("/", 1)[-1].startswith("test_")
+    ]
+
+
 def _format_issues(issues: list[CheckIssue]) -> str:
     return "\n".join(f"- {i}" for i in issues)
 
@@ -198,7 +211,7 @@ class DeveloperAgent(BaseAgent):
         """Signatures of the Python files already written (curated context)."""
         blocks = [
             f"### {path}\n```python\n{interface_summary(ws.read_file(path))}\n```"
-            for path in ws.list_files()
+            for path in code_files(ws)
             if path.endswith(".py") and path not in exclude
         ]
         return "\n".join(blocks) if blocks else "(none yet)"
@@ -347,7 +360,7 @@ class DeveloperAgent(BaseAgent):
                 continue
             for file in answer.files:
                 ws.write_file(file.path, file.content)
-            issues = run_static_checks(ws, ws.list_files(), dependencies)
+            issues = run_static_checks(ws, code_files(ws), dependencies)
             if not issues:
                 return
         raise DeveloperError("Generated code still fails the static checks", issues)
@@ -394,7 +407,7 @@ class DeveloperAgent(BaseAgent):
                 continue
             for path, text in updated.items():
                 ws.write_file(path, text)
-            issues = run_static_checks(ws, ws.list_files(), dependencies)
+            issues = run_static_checks(ws, code_files(ws), dependencies)
             if not issues:
                 summary = answer.summary
                 break

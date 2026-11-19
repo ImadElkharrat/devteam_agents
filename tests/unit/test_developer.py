@@ -300,6 +300,19 @@ class TestPatchMode:
         assert any(line.startswith("-") and "HTTP_400" in line for line in diff)
         assert any(line.startswith("+") and "HTTP_409" in line for line in diff)
 
+    def test_patch_ignores_tester_files(self, setup: tuple, design: Design) -> None:
+        """Regression (found by a real replay): tests import pytest, which is not a
+        design dependency; checking them made every correct patch fail with DEP001."""
+        store, run_id, ws_dir = setup
+        _, ws = generate(setup, design)
+        ws.write_file("tests/conftest.py", "import pytest\nfrom app.main import app\n")
+        ws.write_file("tests/test_students.py", "import pytest\n\n\ndef test_x():\n    pass\n")
+        _inject_bug(ws)
+        agent = make_agent(store, ws_dir, [FIX_PATCH], retries=0)
+        bundle = agent.run(_patch_ctx(run_id, ["app/routers/students.py"])).artifact
+        assert isinstance(bundle, CodeBundle)
+        assert bundle.patch_mode
+
     def test_rejects_patch_on_other_file(self, setup: tuple, design: Design) -> None:
         store, run_id, ws_dir = setup
         _, ws = generate(setup, design)

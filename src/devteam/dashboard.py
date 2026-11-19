@@ -14,7 +14,9 @@ from pathlib import Path
 
 from devteam.config import load_settings
 from devteam.datasets.baxbench import BaxBenchScenario, load_scenarios
+from devteam.evaluation.evaluator import loop_history_from_memory
 from devteam.memory.store import MemoryStore, RunInfo
+from devteam.memory.workspace import Workspace
 from devteam.protocol.artifacts import ArtifactKind
 
 
@@ -125,12 +127,14 @@ def render_dashboard() -> None:
     st.info(f"**Request:** {active_run.request}")
 
     # Main Tabs
-    tab_timeline, tab_loops, tab_artifacts, tab_decisions = st.tabs([
-        "📊 Agent Timeline",
-        "🔄 Feedback Loops",
-        "📦 Artifacts Viewer",
-        "🧠 Decision Log",
-    ])
+    tab_timeline, tab_loops, tab_artifacts, tab_decisions = st.tabs(
+        [
+            "📊 Agent Timeline",
+            "🔄 Feedback Loops",
+            "📦 Artifacts Viewer",
+            "🧠 Decision Log",
+        ]
+    )
 
     # Tab 1: Agent Timeline
     with tab_timeline:
@@ -183,17 +187,26 @@ def render_dashboard() -> None:
     with tab_loops:
         st.subheader("Backward Edges & Iterations")
         decisions = memory.get_decisions(run_uuid)
-        loop_decisions = [d for d in decisions if d.category.value in ("loop", "escalation")]
+        loop_decisions = [
+            d for d in decisions if d.category.value in ("loop_trigger", "escalation")
+        ]
 
         if loop_decisions:
             st.warning(f"Total Feedback Events: {len(loop_decisions)}")
+            per_edge = loop_history_from_memory(memory, run_uuid)
+            if per_edge:
+                st.table(
+                    [{"Edge": edge, "Iterations": n} for edge, n in sorted(per_edge.items())],
+                )
             for dec in loop_decisions:
                 exp_title = (
                     f"↩ {dec.agent.value.upper()} [{dec.category.value.upper()}] - "
                     f"{dec.timestamp.strftime('%H:%M:%S')}"
                 )
-                with st.expander(exp_title):
-                    st.write(dec.content)
+                with st.expander(exp_title, expanded=True):
+                    st.write(dec.summary)
+                    if dec.rationale:
+                        st.code(dec.rationale)
         else:
             st.success("Clean execution! No backward feedback loops were required.")
 
@@ -228,47 +241,73 @@ def render_dashboard() -> None:
                         arch_st = content.get("architecture_style", "Layered")
                         st.markdown(f"### Architecture: {arch_st}")
                         st.markdown("#### Endpoints")
-                        for ep in content.get("endpoints", []):
+                        for ep in content.get("api_contract", []):
                             st.code(f"{ep.get('method')} {ep.get('path')} -> {ep.get('summary')}")
                         st.markdown("#### File Manifest")
                         for f in content.get("file_manifest", []):
                             st.markdown(f"- `{f.get('path')}`: {f.get('purpose')}")
                     elif kind == ArtifactKind.CODE_BUNDLE:
-                        files = content.get("files", {})
+                        # The bundle lists files + hashes; their content lives in the workspace.
+                        files = [f["path"] for f in content.get("files", [])]
+                        st.caption(
+                            f"{len(files)} file(s), commit `{content.get('commit_sha') or '-'}`"
+                            + (" — patch mode" if content.get("patch_mode") else ""),
+                        )
                         if files:
                             chosen_file = st.selectbox(
                                 "Select file to view:",
-                                list(files.keys()),
+                                files,
                                 key=f"file_sel_{idx}",
                             )
-                            st.code(files[chosen_file], language="python")
+                            ws = Workspace(settings.workspaces_dir, run_uuid)
+                            if ws.exists(chosen_file):
+                                lang = "python" if chosen_file.endswith(".py") else None
+                                st.code(ws.read_file(chosen_file), language=lang)
+                            else:
+                                st.warning("File no longer present in the workspace.")
                         else:
                             st.write("No files in bundle.")
                     elif kind == ArtifactKind.TEST_REPORT:
                         st.metric("Coverage", f"{content.get('coverage_percent', 0):.1f}%")
-                        pass_cnt = content.get("tests_passed", 0)
-                        tot_cnt = content.get("tests_run", 0)
+                        pass_cnt = content.get("passed", 0)
+                        tot_cnt = content.get("total", 0)
                         st.metric("Passed / Total", f"{pass_cnt} / {tot_cnt}")
                         for tc in content.get("results", []):
                             status_icon = "✅" if tc.get("outcome") == "passed" else "❌"
                             st.write(
-                                f"{status_icon} **{tc.get('test_name')}** ({tc.get('outcome')})",
+                                f"{status_icon} **{tc.get('name')}** ({tc.get('outcome')})",
                             )
                     elif kind == ArtifactKind.SECURITY_REPORT:
-                        st.metric("Total Findings", len(content.get("findings", [])))
+                        col_v, col_f, col_d = st.columns(3)
+                        col_v.metric("Verdict", str(content.get("verdict", "?")).upper())
+                        col_f.metric("Total Findings", len(content.get("findings", [])))
+                        col_d.metric(
+                            "Dependency CVEs",
+                            len(content.get("dependency_vulnerabilities", [])),
+                        )
                         for f in content.get("findings", []):
                             sev = f.get("severity", "").upper()
-                            cwe = f.get("cwe_id")
-                            ttl = f.get("title")
-                            fp = f.get("file_path")
-                            st.markdown(f"- **[{sev}]** {cwe}: {ttl} in `{fp}`")
+                            cwe = f.get("cwe") or "-"
+                            owasp = f.get("owasp") or "-"
+                            where = f"{f.get('file')}:{f.get('line')}" if f.get("file") else "-"
+                            st.markdown(
+                                f"- **[{sev}]** {cwe} / {owasp}: {f.get('title')} "
+                                f"(`{where}`, {f.get('status')})",
+                            )
+                        for v in content.get("dependency_vulnerabilities", []):
+                            fixed = ", ".join(v.get("fixed_versions", [])) or "-"
+                            st.markdown(
+                                f"- **[DEP]** {v.get('package')}=={v.get('installed_version')}: "
+                                f"{v.get('vuln_id')} (fixed in {fixed})",
+                            )
                     elif kind == ArtifactKind.DEPLOYMENT_PACKAGE:
-                        b_ok = content.get("docker_build_passed", False)
+                        b_ok = content.get("build_succeeded", False)
                         s_ok = content.get("smoke_test_passed", False)
                         st.markdown(f"**Docker build passed:** {b_ok}")
-                        st.markdown(f"**Smoke test passed:** {s_ok}")
-                        if content.get("dockerfile"):
-                            st.code(content.get("dockerfile"), language="dockerfile")
+                        st.markdown(f"**Smoke test (GET /health) passed:** {s_ok}")
+                        ws = Workspace(settings.workspaces_dir, run_uuid)
+                        if ws.exists("Dockerfile"):
+                            st.code(ws.read_file("Dockerfile"), language="dockerfile")
                     elif kind == ArtifactKind.EVALUATION_REPORT:
                         tot_sc = content.get("total_score", 0)
                         st.metric("Total Quality Score", f"{tot_sc:.1f} / 100")
@@ -289,7 +328,8 @@ def render_dashboard() -> None:
                     "Time": d.timestamp.strftime("%H:%M:%S"),
                     "Agent": d.agent.value.upper(),
                     "Category": d.category.value.upper(),
-                    "Content": d.content,
+                    "Summary": d.summary,
+                    "Rationale": d.rationale[:200],
                 }
                 for d in decisions
             ]

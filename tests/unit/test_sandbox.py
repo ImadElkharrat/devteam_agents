@@ -173,7 +173,9 @@ class TestRunInSandbox:
     @patch("devteam.tools.sandbox.shutil.which", return_value="/usr/bin/docker")
     def test_success(self, mock_which, mock_run, tmp_path):
         mock_run.return_value = MagicMock(
-            returncode=0, stdout="hello\n", stderr="",
+            returncode=0,
+            stdout="hello\n",
+            stderr="",
         )
         result = run_in_sandbox(tmp_path, ["echo", "hello"], tag="test-img")
         assert result.exit_code == 0
@@ -351,7 +353,10 @@ class TestRunTestsInSandbox:
     def test_timeout_returns_timed_out(self, mock_build, mock_run, mock_cleanup, tmp_path):
         mock_build.return_value = "test-tag"
         mock_run.return_value = SandboxResult(
-            exit_code=-1, stdout="", stderr="", timed_out=True,
+            exit_code=-1,
+            stdout="",
+            stderr="",
+            timed_out=True,
         )
 
         result = run_tests_in_sandbox(tmp_path)
@@ -376,7 +381,7 @@ class TestRunTestsInSandbox:
         mock_build.return_value = "test-tag"
         mock_run.return_value = SandboxResult(
             exit_code=0,
-            stdout="__DEVTEAM_RESULTS_JSON__\n{\"exit_code\":0,\"tests\":[]}",
+            stdout='__DEVTEAM_RESULTS_JSON__\n{"exit_code":0,"tests":[]}',
         )
 
         run_tests_in_sandbox(tmp_path, test_paths=["tests/test_foo.py"])
@@ -385,3 +390,15 @@ class TestRunTestsInSandbox:
         call_args = mock_run.call_args
         command = call_args[0][1]  # second positional arg is command
         assert "tests/test_foo.py" in command
+
+
+def test_dockerfile_writes_coverage_data_outside_app() -> None:
+    """Regression: /app is root-owned, the non-root user cannot write .coverage there.
+
+    Found by a real Docker run: pytest-cov crashed (SQLITE_CANTOPEN) after all tests
+    passed, coverage was parsed as 0 % and a useless tester->developer loop started.
+    """
+    from devteam.tools.sandbox import DOCKERFILE_TEMPLATE  # noqa: PLC0415
+
+    assert "ENV COVERAGE_FILE=/tmp/" in DOCKERFILE_TEMPLATE
+    assert DOCKERFILE_TEMPLATE.index("COVERAGE_FILE") < DOCKERFILE_TEMPLATE.index("USER runner")

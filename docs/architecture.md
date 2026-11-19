@@ -1,6 +1,77 @@
-# Architecture notes
+# Architecture
 
-Living document: non-obvious decisions, recorded as they are made (see `IMPLEMENTATION_PLAN.md` for the full design).
+`devteam` turns one natural-language request (e.g. *"Create a student management API"*)
+into a tested, audited and deployable FastAPI project, using six specialist agents
+coordinated by a LangGraph orchestrator. This page gives the overview first, then the
+design decisions phase by phase. The message and artifact formats are in
+[protocol.md](protocol.md).
+
+![Architecture](report/img/architecture.svg)
+
+## 1. Components
+
+| Layer | Module | Responsibility |
+|---|---|---|
+| Interfaces | `cli.py`, `server.py`, `dashboard.py` | Typer CLI with live event display, FastAPI REST API, Streamlit dashboard |
+| Entry point | `pipeline.py` | Builds agents + orchestrator from settings; accepts a request or a BaxBench scenario |
+| Orchestration | `orchestrator/` | LangGraph `StateGraph`, routers for the 7 backward edges, budget, events, SQLite checkpoints |
+| Agents | `agents/` | Analyst, Architect, Developer, Tester, Security, DevOps (`BaseAgent`: prompt → LLM → validate → store) |
+| Prompts | `agents/prompts/*.md` | One system prompt per agent + the judge rubric (never inline in Python) |
+| Protocol | `protocol/` | Pydantic artifacts and message envelope, enforced invariants |
+| Memory | `memory/` | SQLite store (append-only, versioned) + per-run git workspace with path-traversal protection |
+| Tools | `tools/` | Static checks (ruff + AST imports), Docker test sandbox, docker build + smoke test, security scanners |
+| Evaluation | `evaluation/` | 6 weighted hard metrics, traceability, LLM judge, reports, benchmark runner |
+| LLM | `llm/client.py` | Provider-agnostic client (OpenAI / Anthropic / Google), structured output with validation retry, `FakeLLM` |
+| Data | `datasets/`, `data/` | BaxBench FastAPI scenarios + our requests → benchmark corpus |
+
+## 2. One run, step by step
+
+```mermaid
+flowchart LR
+    U([Request]) --> AN[Analyst<br/>Specification]
+    AN --> AR[Architect<br/>Design + manifest]
+    AR --> DE[Developer<br/>code, static checks]
+    DE --> TE[Tester<br/>tests in Docker sandbox]
+    TE --> SE[Security<br/>scanners + LLM review]
+    SE --> DO[DevOps<br/>docker build + /health]
+    DO --> EV[Evaluator<br/>score /100 + report]
+    AR -. open questions .-> AN
+    DE -. design infeasible .-> AR
+    TE -. code bug .-> DE
+    TE -. spec gap .-> AN
+    SE -. vuln in code .-> DE
+    SE -. design flaw .-> AR
+    DO -. build/health fails .-> DE
+```
+
+1. **Analyst** turns the request into testable requirements (`FR-NNN` with Given/When/Then), making assumptions explicit in the decision log.
+2. **Architect** produces the design: layers, a file manifest, tables, the API contract, pinned dependencies, ADRs; every element traces to requirement ids.
+3. **Developer** writes the manifest batch by batch; `requirements.txt` comes from the pinned dependencies, not from the LLM; ruff + import resolution run after each batch.
+4. **Tester** writes tests from the acceptance criteria (not from the code), runs them in a Docker container without network, classifies each failure (`code_bug` / `test_bug` / `spec_gap`).
+5. **Security** runs bandit, detect-secrets and pip-audit, then an LLM review for logic flaws; every finding gets a CWE, an OWASP category and a `scope`.
+6. **DevOps** writes Dockerfile, compose, CI, Makefile, README; a real `docker build` runs and `GET /health` must answer 200.
+7. **Evaluator** scores the run on six weighted dimensions and writes the report; the LLM judge is reported separately.
+
+Every agent output is a versioned artifact in shared memory, every step is a git commit in
+the run's workspace, and every loop is a logged decision, so a run can be inspected and
+replayed afterwards (dashboard, `reports/runs/<run_id>/`).
+
+## 3. Safety boundaries
+
+| Risk | Control |
+|---|---|
+| Generated code escaping its folder | `Workspace.resolve()` rejects absolute paths, `..`, UNC, `.git`, symlinks outside the root; manifests validated too |
+| Running untrusted code | Tests run in Docker with `--network none`, CPU/memory limits, non-root user, timeout |
+| Infinite or costly loops | 3 iterations per edge, 10 loops total, token and wall-time budget → status `partial` |
+| Malformed LLM output | Strict Pydantic validation + retry with the error fed back |
+| Hallucinated security findings | LLM findings must cite an existing file and line, otherwise `needs_review` (non-blocking) |
+| Secrets | Read from environment only; detect-secrets scans generated code; `.env` git-ignored |
+
+---
+
+# Design decisions by phase
+
+Non-obvious decisions, recorded as they were made.
 
 ## Phase 1 — Protocol & memory
 
@@ -123,3 +194,13 @@ Living document: non-obvious decisions, recorded as they are made (see `IMPLEMEN
   - Runs background thread execution workers while keeping run status synced with `MemoryStore`.
 - **Streamlit Visual Studio (`dashboard.py`)**:
   - Multi-panel UI providing run inspection, launch interface (custom query or BaxBench scenario picker), live stage progress indicators, backward-edge loop graphs, interactive artifact viewers (with code syntax highlighting), and the complete agent decision log.
+
+## Phase 9 — Real executions (`scripts/replay_demo.py`, `scripts/capture_screenshots.py`)
+
+- **Replay = the real system with recorded LLM answers.** Without an API key, `replay_demo.py` runs the real orchestrator, the six agents, the Docker sandbox, the scanners, `docker build` + `/health` and the evaluator; only each agent's LLM is a `FakeLLM` primed with the answers in `tests/fixtures/llm_recordings/`. `--with-loop` injects a real bug (400 instead of 409 on a duplicate email) to exercise the tester → developer edge. This validates the mechanics, not LLM quality.
+- **Bugs found only by real runs** (all unit tests were green, because they mock Docker and the UI):
+  - Test sandbox: the non-root user could not write `.coverage` in root-owned `/app`; pytest-cov crashed after all tests passed, coverage read 0 % and triggered a useless loop. Fixed with `COVERAGE_FILE=/tmp/.coverage`.
+  - Developer patch mode checked the Tester's files too (`import pytest` → `DEP001`), so every correct patch was rejected. The Developer now checks only application files (`code_files()`).
+  - pip-audit lists the same advisory several times; it is now counted once.
+  - Dashboard read field names that do not exist in the protocol (artifact viewer, decision log, loops tab); CLI feedback panel showed `UNKNOWN ➔ UNKNOWN`. Both aligned with the real models/events.
+- Each fix has a regression test.

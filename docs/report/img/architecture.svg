@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>devteam — architecture</title>
+  <defs>
+    <marker id="fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="620" fill="#ffffff"/>
+
+  <!-- Interfaces -->
+  <text x="40" y="38" font-size="15" font-weight="700" fill="#0f172a">Interfaces</text>
+  <g font-size="13" fill="#0f172a">
+    <rect x="40" y="52" width="150" height="40" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="115" y="77" text-anchor="middle">CLI (Typer + rich)</text>
+    <rect x="205" y="52" width="150" height="40" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="280" y="77" text-anchor="middle">REST API (FastAPI)</text>
+    <rect x="370" y="52" width="170" height="40" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="455" y="77" text-anchor="middle">Dashboard (Streamlit)</text>
+  </g>
+  <line x1="290" y1="92" x2="290" y2="128" stroke="#334155" stroke-width="1.6" marker-end="url(#fwd)"/>
+  <text x="300" y="115" font-size="12" fill="#475569">pipeline.run_pipeline(request | BaxBench id)</text>
+
+  <!-- Orchestrator -->
+  <rect x="40" y="130" width="1020" height="56" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="550" y="154" text-anchor="middle" font-size="15" font-weight="700" fill="#1e1b4b">Orchestrator — LangGraph StateGraph</text>
+  <text x="550" y="174" text-anchor="middle" font-size="12" fill="#3730a3">routes results, sends FEEDBACK on failure, caps loops (3 / edge, 10 total), token &amp; time budget, SQLite checkpoints, event stream</text>
+
+  <!-- Agents row -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="40" y="262" width="140" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="110" y="288" font-weight="700" fill="#064e3b">Analyst</text>
+    <text x="110" y="308" font-size="11" fill="#065f46">→ Specification</text>
+
+    <rect x="214" y="262" width="140" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="284" y="288" font-weight="700" fill="#064e3b">Architect</text>
+    <text x="284" y="308" font-size="11" fill="#065f46">→ Design + manifest</text>
+
+    <rect x="388" y="262" width="140" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="458" y="288" font-weight="700" fill="#064e3b">Developer</text>
+    <text x="458" y="308" font-size="11" fill="#065f46">→ code + CodeBundle</text>
+
+    <rect x="562" y="262" width="140" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="632" y="288" font-weight="700" fill="#064e3b">Tester</text>
+    <text x="632" y="308" font-size="11" fill="#065f46">→ TestReport</text>
+
+    <rect x="736" y="262" width="140" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="806" y="288" font-weight="700" fill="#064e3b">Security</text>
+    <text x="806" y="308" font-size="11" fill="#065f46">→ SecurityReport</text>
+
+    <rect x="910" y="262" width="150" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="985" y="288" font-weight="700" fill="#064e3b">DevOps</text>
+    <text x="985" y="308" font-size="11" fill="#065f46">→ DeploymentPackage</text>
+  </g>
+
+  <!-- Orchestrator <-> agents -->
+  <g stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3">
+    <line x1="110" y1="186" x2="110" y2="262"/>
+    <line x1="284" y1="186" x2="284" y2="262"/>
+    <line x1="458" y1="186" x2="458" y2="262"/>
+    <line x1="632" y1="186" x2="632" y2="262"/>
+    <line x1="806" y1="186" x2="806" y2="262"/>
+    <line x1="985" y1="186" x2="985" y2="262"/>
+  </g>
+  <text x="560" y="222" font-size="11" fill="#64748b" text-anchor="middle">TASK / RESULT messages (agents never talk directly)</text>
+
+  <!-- Forward flow -->
+  <g stroke="#334155" stroke-width="1.8" marker-end="url(#fwd)">
+    <line x1="180" y1="294" x2="212" y2="294"/>
+    <line x1="354" y1="294" x2="386" y2="294"/>
+    <line x1="528" y1="294" x2="560" y2="294"/>
+    <line x1="702" y1="294" x2="734" y2="294"/>
+    <line x1="876" y1="294" x2="908" y2="294"/>
+  </g>
+
+  <!-- Backward edges (below agents) -->
+  <g fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#back)">
+    <path d="M284 326 C 284 352, 110 352, 110 328"/>
+    <path d="M458 326 C 458 366, 284 366, 284 328"/>
+    <path d="M632 326 C 632 380, 458 380, 458 328"/>
+    <path d="M632 326 C 632 410, 110 410, 110 328"/>
+    <path d="M806 326 C 806 395, 470 395, 462 328"/>
+    <path d="M806 326 C 806 432, 290 432, 288 328"/>
+    <path d="M985 326 C 985 452, 466 452, 454 328"/>
+  </g>
+  <g font-size="11" fill="#9a3412">
+    <text x="150" y="350">ambiguous spec</text>
+    <text x="330" y="364">design infeasible</text>
+    <text x="510" y="378">tests fail</text>
+    <text x="300" y="408">spec gap</text>
+    <text x="620" y="393">vuln in code</text>
+    <text x="560" y="430">design flaw (e.g. no auth)</text>
+    <text x="760" y="450">build / health fails</text>
+  </g>
+
+  <!-- Tools -->
+  <text x="40" y="492" font-size="15" font-weight="700" fill="#0f172a">Tools &amp; shared memory</text>
+  <g font-size="12" fill="#0f172a">
+    <rect x="40" y="504" width="200" height="88" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="52" y="526" font-weight="700">LLM client</text>
+    <text x="52" y="545">OpenAI / Anthropic / Google</text>
+    <text x="52" y="562">structured output + retry</text>
+    <text x="52" y="579">FakeLLM for tests / replay</text>
+
+    <rect x="255" y="504" width="250" height="88" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="267" y="526" font-weight="700">Code tools</text>
+    <text x="267" y="545">ruff + AST import checker</text>
+    <text x="267" y="562">Docker sandbox (no network) → pytest</text>
+    <text x="267" y="579">docker build + GET /health</text>
+
+    <rect x="520" y="504" width="250" height="88" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="532" y="526" font-weight="700">Security scanners</text>
+    <text x="532" y="545">bandit · detect-secrets · pip-audit</text>
+    <text x="532" y="562">+ LLM review (OWASP Top 10)</text>
+    <text x="532" y="579">CWE → OWASP mapping</text>
+
+    <rect x="785" y="504" width="275" height="88" rx="8" fill="#f0f9ff" stroke="#0284c7"/>
+    <text x="797" y="526" font-weight="700">Shared memory</text>
+    <text x="797" y="545">SQLite: runs, versioned artifacts (kind@vN),</text>
+    <text x="797" y="562">messages, decision log — append-only</text>
+    <text x="797" y="579">workspaces/&lt;run_id&gt;/ = git repo of the project</text>
+  </g>
+
+  <!-- Legend -->
+  <g font-size="11" fill="#334155">
+    <line x1="760" y1="40" x2="790" y2="40" stroke="#334155" stroke-width="1.8" marker-end="url(#fwd)"/>
+    <text x="798" y="44">forward flow</text>
+    <line x1="760" y1="62" x2="790" y2="62" stroke="#c2410c" stroke-width="1.6" marker-end="url(#back)"/>
+    <text x="798" y="66">backward edge (FEEDBACK, bounded)</text>
+    <text x="760" y="90">After DevOps: Evaluator → score /100 + report</text>
+  </g>
+</svg>

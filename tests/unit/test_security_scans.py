@@ -167,6 +167,19 @@ class TestPipAudit:
         ]
         assert not vulns[0].severity.is_blocking
 
+    def test_duplicate_advisories_are_merged(
+        self,
+        clean_ws: Workspace,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Seen on a real run: pip-audit listed PYSEC-2026-2270 twice for python-dotenv.
+        clean_ws.write_file("requirements.txt", "python-dotenv==1.0.1\n")
+        vuln = {"id": "PYSEC-2026-2270", "fix_versions": ["1.2.2"]}
+        dep = {"name": "python-dotenv", "version": "1.0.1", "vulns": [vuln, vuln]}
+        report = {"dependencies": [dep]}
+        monkeypatch.setattr(security_scans, "_run", self._fake(1, json.dumps(report)))
+        assert [v.vuln_id for v in run_pip_audit(clean_ws)] == ["PYSEC-2026-2270"]
+
     def test_no_requirements(self, tmp_path: Path) -> None:
         assert run_pip_audit(Workspace(tmp_path, "none", use_git=False)) == []
 

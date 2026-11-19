@@ -112,6 +112,10 @@ COPY . .
 # Ensure the project root is on PYTHONPATH so ``from app.X import Y`` works
 ENV PYTHONPATH=/app
 
+# /app belongs to root: the non-root user must write coverage data elsewhere,
+# otherwise pytest-cov crashes (SQLITE_CANTOPEN) and coverage reads as 0 %.
+ENV COVERAGE_FILE=/tmp/.coverage
+
 # Switch to non-root
 USER runner
 """
