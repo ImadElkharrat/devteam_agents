@@ -105,3 +105,21 @@ Living document: non-obvious decisions, recorded as they are made (see `IMPLEMEN
 - **Evaluator backward edge**: `recommend_route()` maps the weakest dimension to the agent owning it (`DIMENSION_OWNERS`). It is not wired into the graph yet: the orchestrator can call it after DevOps.
 - **Reports** go to `reports/runs/<run_id>/evaluation_report.{md,json}` (git-ignored), never into the generated project.
 - **Benchmark** (`benchmark.py`, `scripts/run_benchmark.py`): the pipeline is injected, so the runner is tested with a fake pipeline. The real one (`make_pipeline`) gives each agent its own `LLMClient` to count tokens per agent. A crashed run is recorded as failed (score `None`) and the benchmark continues. *Success* = pipeline completed **and** score ≥ threshold. Outputs: `summary.md` (comparison table: mean ± std, success rate, judge, loops, tokens, duration, mean per dimension), `results.csv`, `results.json`.
+
+## Phase 8 — Interface & polish (`cli.py`, `server.py`, `dashboard.py`, `pipeline.py`)
+
+- **Unified Pipeline Factory (`pipeline.py`)**:
+  - Encapsulates resolving requests and BaxBench scenarios (`resolve_baxbench_scenario()`), preparing specialist agents, memory, and LangGraph orchestrator instances.
+  - Allows CLI, FastAPI REST service, Streamlit UI, and unit tests to execute runs consistently with identical behavior and safeguards.
+- **Typer CLI (`cli.py`)**:
+  - `devteam run [REQUEST]`: Supports natural language requests and `--baxbench-id <task_id>` lookups from `baxbench_fastapi_scenarios.csv`.
+  - Live visual demo output powered by `rich`: real-time event streaming (`RUN_STARTED`, `AGENT_STARTED`, `AGENT_FINISHED`), backward-loop alerts with failure details (`FEEDBACK_SENT`), escalation notices (`LOOP_EXHAUSTED`, `BUDGET_EXCEEDED`), artifact summary tables, and optional automated quality evaluation tables.
+  - `--human-review`: Pauses execution at LangGraph interrupt points (after Analyst and Architect), prints artifact summaries, prompts the operator interactively (`[y/n]`), and resumes upon approval.
+  - `devteam benchmark`: CLI command wrapping the benchmark runner over requests and BaxBench scenarios with repeated iterations.
+  - `devteam serve`: Launches the FastAPI server via uvicorn.
+  - `devteam dashboard`: Launches the visual Streamlit dashboard.
+- **FastAPI REST API (`server.py`)**:
+  - Endpoints: `GET /health`, `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `GET /runs/{run_id}/artifacts`, `GET /runs/{run_id}/artifacts/{kind}`, `GET /runs/{run_id}/events`, `POST /runs/{run_id}/approve`.
+  - Runs background thread execution workers while keeping run status synced with `MemoryStore`.
+- **Streamlit Visual Studio (`dashboard.py`)**:
+  - Multi-panel UI providing run inspection, launch interface (custom query or BaxBench scenario picker), live stage progress indicators, backward-edge loop graphs, interactive artifact viewers (with code syntax highlighting), and the complete agent decision log.

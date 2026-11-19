@@ -29,9 +29,15 @@ dependencies = [
     "pip-audit>=2.7",
     "detect-secrets>=1.5",
     "langgraph-checkpoint-sqlite>=3.1.3",
+    # REST API & Server (Phase 8)
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
 ]
 
 [project.optional-dependencies]
+ui = [
+    "streamlit>=1.32.0",
+]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
@@ -69,6 +75,19 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"src/devteam/cli.py" = [
+    "B008",    # typer.Option in argument defaults
+    "PLR0913", # many CLI options
+    "PLR0917", # many CLI positional options
+    "PLR0912", # CLI branching
+    "PLR0915", # CLI statements
+]
+"src/devteam/dashboard.py" = [
+    "T201",    # CLI console prints when Streamlit is missing
+    "PLC0415", # deferred import of Streamlit
+    "PLR0912", # branches in UI rendering
+    "PLR0915", # statements in UI rendering
+]
 "scripts/**" = [
     "T201",    # print is the output of CLI scripts
     "INP001",  # scripts are not a package

@@ -249,6 +249,15 @@ class MemoryStore:
             ).fetchall()
         return [self._row_to_artifact(r) for r in rows]
 
+    def list_artifacts(self, run_id: UUID) -> list[StoredArtifact]:
+        """All artifact versions stored for a run, ordered by kind and version."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM artifacts WHERE run_id = ? ORDER BY kind, version",
+                (str(run_id),),
+            ).fetchall()
+        return [self._row_to_artifact(r) for r in rows]
+
     def latest_refs(self, run_id: UUID) -> dict[ArtifactKind, ArtifactRef]:
         """Latest version reference of every artifact kind in the run."""
         with self._connect() as conn:
