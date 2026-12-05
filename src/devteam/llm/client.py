@@ -6,6 +6,7 @@ import json
 import logging
 import time
 from typing import TYPE_CHECKING, Any, TypeVar
+from urllib.parse import urlsplit
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -103,6 +104,33 @@ def create_chat_model(config: LLMConfig) -> BaseChatModel:
     """Create a LangChain chat model based on the provider configuration."""
     if config.provider == LLMProvider.FAKE:
         return FakeLLM(responses=["Fake response"])
+    if config.provider == LLMProvider.AZURE_OPENAI:
+        from langchain_openai import ChatOpenAI  # noqa: PLC0415
+
+        if not config.api_key.strip():
+            msg = "AZURE_OPENAI_API_KEY is required for the Azure OpenAI provider"
+            raise ValueError(msg)
+
+        endpoint = urlsplit(config.azure_endpoint.strip().rstrip("/"))
+        if (
+            endpoint.scheme != "https"
+            or not endpoint.hostname
+            or endpoint.username is not None
+            or endpoint.path not in ("", "/openai/v1")
+            or endpoint.query
+            or endpoint.fragment
+        ):
+            msg = "AZURE_OPENAI_ENDPOINT must be an HTTPS resource URL or its /openai/v1/ endpoint"
+            raise ValueError(msg)
+
+        return ChatOpenAI(
+            model=config.model,
+            api_key=SecretStr(config.api_key),
+            base_url=f"{endpoint.scheme}://{endpoint.netloc}/openai/v1/",
+            use_responses_api=False,
+            max_retries=config.max_retries,
+            timeout=config.request_timeout,
+        )
 
     if config.provider == LLMProvider.OPENAI:
         from langchain_openai import ChatOpenAI  # noqa: PLC0415
@@ -245,19 +273,26 @@ class LLMClient:
         Returns:
             An instance of ``output_schema``.
         """
-        messages = _build_messages(system, prompt)
-
+        azure_json_mode = self.config.provider == LLMProvider.AZURE_OPENAI
         structured_model = None
-        if hasattr(self.model, "with_structured_output"):
+        if azure_json_mode:
+            # Azure strict schemas cannot represent some protocol fields, such as open maps.
+            structured_model = self.model.bind(response_format={"type": "json_object"})
+            prompt += _json_instruction(output_schema)
+        elif hasattr(self.model, "with_structured_output"):
             try:
                 structured_model = self.model.with_structured_output(output_schema)
             except NotImplementedError:
                 structured_model = None
 
+        messages = _build_messages(system, prompt)
         if structured_model is not None:
             for attempt in range(self.config.max_retries + 1):
                 try:
                     result = structured_model.invoke(messages)
+                    if azure_json_mode:
+                        self._track_usage(result)
+                        return output_schema.model_validate_json(result.content)
                     if isinstance(result, output_schema):
                         return result
                     return output_schema.model_validate(result)
@@ -285,10 +320,7 @@ class LLMClient:
                     time.sleep(wait)
 
         # Fallback: prompt with schema and parse JSON
-        json_instruction = (
-            f"\n\nRespond with a valid JSON object matching this schema:\n"
-            f"{json.dumps(output_schema.model_json_schema())}"
-        )
+        json_instruction = _json_instruction(output_schema)
         for attempt in range(self.config.max_retries + 1):
             try:
                 raw_text = self.generate(
@@ -326,6 +358,13 @@ class LLMClient:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _json_instruction(output_schema: type[BaseModel]) -> str:
+    return (
+        f"\n\nRespond with a valid JSON object matching this schema:\n"
+        f"{json.dumps(output_schema.model_json_schema())}"
+    )
 
 
 def _build_messages(system: str | None, prompt: str) -> list[BaseMessage]:

@@ -25,7 +25,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from devteam import __version__
-from devteam.config import LLMConfig, LLMProvider, Settings, load_settings
+from devteam.config import LLMProvider, Settings, load_settings
 from devteam.datasets import build_corpus, load_requests, load_scenarios
 from devteam.evaluation import BenchmarkRunner, Evaluator, Judge, make_pipeline
 from devteam.evaluation.report import write_report
@@ -112,36 +112,6 @@ def _format_event(event: OrchestratorEvent) -> None:
         console.print(f"[dim]{time_str}[/dim] [bold green]🎉 {event.message}[/bold green]")
 
 
-def _override_settings(
-    base: Settings,
-    provider: str | None,
-    model: str | None,
-    api_key: str | None,
-) -> Settings:
-    if not (provider or model or api_key):
-        return base
-    active_provider = LLMProvider(provider) if provider else base.llm.provider
-    active_model = model or base.llm.model
-    active_key = api_key or base.llm.api_key
-    new_llm = LLMConfig(
-        provider=active_provider,
-        model=active_model,
-        api_key=active_key,
-        temperature=base.llm.temperature,
-        max_retries=base.llm.max_retries,
-        request_timeout=base.llm.request_timeout,
-    )
-    return Settings(
-        llm=new_llm,
-        judge=base.judge,
-        budget=base.budget,
-        logging=base.logging,
-        project_root=base.project_root,
-        workspaces_dir=base.workspaces_dir,
-        data_dir=base.data_dir,
-    )
-
-
 def _handle_evaluation(
     run_uuid: UUID,
     request_desc: str,
@@ -215,13 +185,13 @@ def run(
         None,
         "--provider",
         "-p",
-        help="LLM provider (openai/anthropic/google/fake)",
+        help="LLM provider (openai/azure_openai/anthropic/google/fake)",
     ),
     model: str | None = typer.Option(
         None,
         "--model",
         "-m",
-        help="LLM model name",
+        help="LLM model name or Azure deployment name",
     ),
     api_key: str | None = typer.Option(
         None,
@@ -259,7 +229,7 @@ def run(
         )
         raise typer.Exit(code=1)
 
-    settings = _override_settings(load_settings(), provider, model, api_key)
+    settings = load_settings().with_llm_overrides(provider, model, api_key)
 
     title = f"devteam v{__version__} — Multi-Agent Software Development System"
     console.print(f"[bold green]{title}[/bold green]")

@@ -17,7 +17,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from devteam import __version__
-from devteam.config import LLMConfig, LLMProvider, Settings, load_settings
+from devteam.config import Settings, load_settings
 from devteam.memory.store import MemoryStore, RunNotFoundError, RunStatus
 from devteam.orchestrator import EventEmitter, OrchestratorEvent
 from devteam.pipeline import create_orchestrator, run_pipeline
@@ -65,11 +65,11 @@ class RunCreateRequest(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="LLM provider override (e.g. 'openai', 'anthropic', 'fake').",
+        description="LLM provider override (e.g. 'openai', 'azure_openai', 'fake').",
     )
     model: str | None = Field(
         default=None,
-        description="LLM model name override.",
+        description="LLM model or Azure deployment name override.",
     )
 
 
@@ -121,39 +121,18 @@ def _execute_run(
 
     events.subscribe(on_event)
 
-    # Optional provider/model override
-    if payload.provider or payload.model:
-        provider = LLMProvider(payload.provider) if payload.provider else settings.llm.provider
-        model_name = payload.model or settings.llm.model
-        new_llm = LLMConfig(
-            provider=provider,
-            model=model_name,
-            api_key=settings.llm.api_key,
-            temperature=settings.llm.temperature,
-            max_retries=settings.llm.max_retries,
-            request_timeout=settings.llm.request_timeout,
-        )
-        settings = Settings(
-            llm=new_llm,
-            judge=settings.judge,
-            budget=settings.budget,
-            logging=settings.logging,
-            project_root=settings.project_root,
-            workspaces_dir=settings.workspaces_dir,
-            data_dir=settings.data_dir,
-        )
-
-    orch = create_orchestrator(
-        settings=settings,
-        memory=memory,
-        events=events,
-        human_review=payload.human_review,
-    )
-
-    with _LOCK:
-        _ACTIVE_ORCHESTRATORS[run_id_str] = orch
-
     try:
+        settings = settings.with_llm_overrides(payload.provider, payload.model)
+        orch = create_orchestrator(
+            settings=settings,
+            memory=memory,
+            events=events,
+            human_review=payload.human_review,
+        )
+
+        with _LOCK:
+            _ACTIVE_ORCHESTRATORS[run_id_str] = orch
+
         run_pipeline(
             request=payload.request,
             baxbench_id=payload.baxbench_id,
@@ -167,11 +146,13 @@ def _execute_run(
     except Exception as exc:
         logger.exception("Run %s failed", run_id)
         with _LOCK:
-            _RUN_EVENTS.setdefault(run_id_str, []).append({
-                "event_type": "run_failed",
-                "run_id": run_id_str,
-                "message": f"Execution error: {exc}",
-            })
+            _RUN_EVENTS.setdefault(run_id_str, []).append(
+                {
+                    "event_type": "run_failed",
+                    "run_id": run_id_str,
+                    "message": f"Execution error: {exc}",
+                }
+            )
         with contextlib.suppress(Exception):
             memory.set_run_status(run_id, RunStatus.FAILED)
 

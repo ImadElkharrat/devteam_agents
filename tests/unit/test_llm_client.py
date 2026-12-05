@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import json
+from functools import partial
+
+import httpx
+import langchain_openai
 import pytest
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, ValidationError
 
 from devteam.config import LLMConfig, LLMProvider
 from devteam.llm.client import FakeLLM, LLMClient, create_chat_model
+from devteam.protocol.artifacts import Endpoint
 
 # -- A small Pydantic model used in structured-output tests -----------------
 
@@ -124,6 +130,74 @@ class TestLLMClientGenerate:
 
 
 class TestLLMClientGenerateStructured:
+    @pytest.mark.parametrize("suffix", ["", "/openai/v1/"])
+    def test_azure_json_mode_with_status_code_map(
+        self, suffix: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        requests: list[httpx.Request] = []
+        outputs = iter(
+            [
+                {"method": "GET", "path": "/students", "summary": "List students"},
+                {
+                    "method": "GET",
+                    "path": "/students",
+                    "summary": "List students",
+                    "status_codes": {"200": "OK"},
+                },
+            ]
+        )
+
+        def send(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            return httpx.Response(
+                200,
+                request=request,
+                json={
+                    "id": "chatcmpl-test",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": "gpt-6.2-sol",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": json.dumps(next(outputs))},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(send)) as http_client:
+            monkeypatch.setattr(
+                langchain_openai,
+                "ChatOpenAI",
+                partial(langchain_openai.ChatOpenAI, http_client=http_client),
+            )
+            client = LLMClient(
+                LLMConfig(
+                    provider=LLMProvider.AZURE_OPENAI,
+                    model="devteam-generator",
+                    api_key="test-key",
+                    azure_endpoint=f"https://example.openai.azure.com{suffix}",
+                    max_retries=1,
+                )
+            )
+            endpoint = client.generate_structured("Describe the students endpoint", Endpoint)
+
+        assert endpoint.status_codes == {200: "OK"}
+        assert client.total_tokens_used == 30
+        assert len(requests) == 2
+        assert str(requests[0].url) == "https://example.openai.azure.com/openai/v1/chat/completions"
+        assert requests[0].headers["Authorization"] == "Bearer test-key"
+        payload = json.loads(requests[0].content)
+        assert payload["model"] == "devteam-generator"
+        assert payload["response_format"] == {"type": "json_object"}
+        assert "temperature" not in payload
+        assert '"status_codes"' in payload["messages"][-1]["content"]
+        retry = json.loads(requests[1].content)
+        assert "status_codes" in retry["messages"][-1]["content"]
+
     def test_structured_output_with_fake_llm(self) -> None:
         config = LLMConfig(provider=LLMProvider.FAKE)
         client = LLMClient(config)

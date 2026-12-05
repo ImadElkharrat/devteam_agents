@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -14,6 +14,7 @@ class LLMProvider(StrEnum):
     """Supported LLM providers."""
 
     OPENAI = "openai"
+    AZURE_OPENAI = "azure_openai"
     ANTHROPIC = "anthropic"
     GOOGLE = "google"
     FAKE = "fake"
@@ -36,6 +37,7 @@ class LLMConfig:
     temperature: float = 0.0
     max_retries: int = 3
     request_timeout: int = 120
+    azure_endpoint: str = ""
 
 
 @dataclass(frozen=True)
@@ -68,14 +70,48 @@ class Settings:
     workspaces_dir: Path = field(default_factory=lambda: Path.cwd() / "workspaces")
     data_dir: Path = field(default_factory=lambda: Path.cwd() / "data")
 
+    def with_llm_overrides(
+        self, provider: str | None, model: str | None, api_key: str | None = None
+    ) -> Settings:
+        """Apply a run-level override using credentials for the selected provider."""
+        if not (provider or model or api_key):
+            return self
+        active_provider = LLMProvider(provider) if provider else self.llm.provider
+        llm = self.llm
+        if active_provider != llm.provider:
+            llm = replace(
+                llm,
+                provider=active_provider,
+                model=_default_model(active_provider),
+                api_key=_api_key(active_provider),
+                azure_endpoint=_azure_endpoint(active_provider),
+            )
+        return replace(
+            self, llm=replace(llm, model=model or llm.model, api_key=api_key or llm.api_key)
+        )
+
 
 # Map each provider to the environment variable holding its API key.
 _API_KEY_ENV_VARS: dict[LLMProvider, str] = {
     LLMProvider.OPENAI: "OPENAI_API_KEY",
+    LLMProvider.AZURE_OPENAI: "AZURE_OPENAI_API_KEY",
     LLMProvider.ANTHROPIC: "ANTHROPIC_API_KEY",
     LLMProvider.GOOGLE: "GOOGLE_API_KEY",
     LLMProvider.FAKE: "",
 }
+
+
+def _api_key(provider: LLMProvider) -> str:
+    key_var = _API_KEY_ENV_VARS[provider]
+    return os.getenv(key_var, "") if key_var else ""
+
+
+def _azure_endpoint(provider: LLMProvider) -> str:
+    return os.getenv("AZURE_OPENAI_ENDPOINT", "") if provider == LLMProvider.AZURE_OPENAI else ""
+
+
+def _default_model(provider: LLMProvider) -> str:
+    return "gpt-6.2-sol" if provider == LLMProvider.AZURE_OPENAI else LLMConfig.model
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -96,27 +132,26 @@ def load_settings(env_file: Path | None = None) -> Settings:
     provider_str = os.getenv("LLM_PROVIDER", "openai").lower()
     provider = LLMProvider(provider_str)
 
-    api_key_var = _API_KEY_ENV_VARS.get(provider, "")
-    api_key = os.getenv(api_key_var, "") if api_key_var else ""
-
     llm = LLMConfig(
         provider=provider,
-        model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
-        api_key=api_key,
+        model=os.getenv("LLM_MODEL") or _default_model(provider),
+        api_key=_api_key(provider),
         temperature=float(os.getenv("LLM_TEMPERATURE", "0.0")),
         max_retries=int(os.getenv("LLM_MAX_RETRIES", "3")),
         request_timeout=int(os.getenv("LLM_REQUEST_TIMEOUT", "120")),
+        azure_endpoint=_azure_endpoint(provider),
     )
 
     judge_provider = LLMProvider((os.getenv("JUDGE_PROVIDER") or provider.value).lower())
-    judge_key_var = _API_KEY_ENV_VARS.get(judge_provider, "")
     judge = LLMConfig(
         provider=judge_provider,
-        model=os.getenv("JUDGE_MODEL") or llm.model,
-        api_key=os.getenv(judge_key_var, "") if judge_key_var else "",
+        model=os.getenv("JUDGE_MODEL")
+        or (llm.model if judge_provider == provider else _default_model(judge_provider)),
+        api_key=_api_key(judge_provider),
         temperature=float(os.getenv("JUDGE_TEMPERATURE") or "0.0"),
         max_retries=llm.max_retries,
         request_timeout=llm.request_timeout,
+        azure_endpoint=_azure_endpoint(judge_provider),
     )
 
     budget = BudgetConfig(

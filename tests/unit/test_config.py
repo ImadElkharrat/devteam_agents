@@ -143,6 +143,38 @@ class TestLoadSettings:
         assert settings.llm.provider == LLMProvider.GOOGLE
         assert settings.llm.api_key == "google-test-key"
 
+    def test_azure_generator_and_judge(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("LLM_PROVIDER", "azure_openai")
+        monkeypatch.setenv("LLM_MODEL", "devteam-generator")
+        monkeypatch.setenv("JUDGE_PROVIDER", "azure_openai")
+        monkeypatch.setenv("JUDGE_MODEL", "devteam-judge")
+        monkeypatch.setenv("AZURE_OPENAI_API_KEY", "azure-test-key")
+        monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://example.openai.azure.com/")
+
+        settings = load_settings()
+
+        assert settings.llm.provider == settings.judge.provider == LLMProvider.AZURE_OPENAI
+        assert settings.llm.model == "devteam-generator"
+        assert settings.judge.model == "devteam-judge"
+        assert settings.llm.api_key == settings.judge.api_key == "azure-test-key"
+        assert settings.llm.azure_endpoint == settings.judge.azure_endpoint
+        assert settings.llm.azure_endpoint == "https://example.openai.azure.com/"
+        override = settings.with_llm_overrides(None, "alternate-deployment")
+        assert override.llm.model == "alternate-deployment"
+        assert override.llm.azure_endpoint == settings.llm.azure_endpoint
+        assert override.judge == settings.judge
+
+    def test_azure_override_uses_azure_credentials(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("AZURE_OPENAI_API_KEY", "azure-test-key")
+        monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://example.openai.azure.com/")
+        settings = Settings(llm=LLMConfig(api_key="openai-test-key"))
+
+        override = settings.with_llm_overrides("azure_openai", None)
+
+        assert override.llm.model == "gpt-6.2-sol"
+        assert override.llm.api_key == "azure-test-key"
+        assert override.llm.azure_endpoint == "https://example.openai.azure.com/"
+
     def test_path_overrides(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setenv("DATA_DIR", str(tmp_path / "d"))
         monkeypatch.setenv("WORKSPACES_DIR", str(tmp_path / "w"))

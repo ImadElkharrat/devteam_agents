@@ -25,6 +25,35 @@ pytest
 
 Generated projects target **Python 3.11** (their pinned dependencies may not have wheels for newer versions).
 
+### Azure OpenAI
+
+In Microsoft Foundry, deploy **`gpt-6.2-sol`** as **Global Standard** if available
+for your region and quota. It supports Chat Completions and the long inputs and
+outputs used for architecture reviews and multi-file code generation.
+[Foundry model catalog](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#gpt-62)
+· [Regional availability](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability)
+
+Update your local `.env` with the resource endpoint, key and exact deployment name.
+The example assumes you named the deployment `gpt-6.2-sol`.
+
+```dotenv
+LLM_PROVIDER=azure_openai
+LLM_MODEL=gpt-6.2-sol
+AZURE_OPENAI_ENDPOINT=https://<resource-name>.openai.azure.com
+AZURE_OPENAI_API_KEY=<resource-key>
+JUDGE_PROVIDER=azure_openai
+JUDGE_MODEL=
+```
+
+The endpoint can also include `/openai/v1/`. Azure calls use the deployment's
+default sampling settings. An empty `JUDGE_MODEL` reuses the generator's
+deployment when both providers match. Set it to a different deployment name
+to evaluate with a separate Azure OpenAI model.
+
+```powershell
+devteam run "Create a student management API with CRUD endpoints"
+```
+
 ## Progress
 
 | Phase | Content | Status |
