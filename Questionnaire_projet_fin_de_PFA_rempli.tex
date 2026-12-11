@@ -1,0 +1,448 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{\usepackage[english]{babel}}
+\usepackage[a4paper,margin=2cm,top=2.4cm,bottom=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{amssymb}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{needspace}
+\newcolumntype{L}[1]{>{\bfseries\raggedright\arraybackslash}p{#1}}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,urlcolor=blue!60!black,linkcolor=black]{hyperref}
+
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{lightnavy}{HTML}{E8EDF6}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+
+% ---------- En-tete et pied de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textcolor{navy}{Questionnaire de fin de module}}
+\rhead{\small\textcolor{navy}{Développement et déploiement d'applications intelligentes}}
+\cfoot{\small Page \thepage\ sur \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Titres de section ----------
+\newcommand{\partie}[2]{%
+  \Needspace{9cm}
+  \vspace{8pt}
+  \begin{tcolorbox}[colback=navy,colframe=navy,coltext=white,arc=2pt,boxrule=0pt,
+      left=6pt,right=6pt,top=3pt,bottom=3pt,before skip=6pt,after skip=6pt]
+    \textbf{\large Partie #1 : #2}
+  \end{tcolorbox}%
+}
+
+% ---------- Zone de reponse vide (modele d'origine) ----------
+\newcommand{\zone}[3]{%
+  \begin{tcolorbox}[enhanced,colback=white,colframe=navy!70,boxrule=0.6pt,arc=2pt,
+      title={\textbf{#1}\hfill{\footnotesize\itshape #2}},
+      fonttitle=\small,coltitle=navy,colbacktitle=lightnavy,
+      height=#3,valign=top,nobeforeafter,before skip=4pt,after skip=8pt]
+  \end{tcolorbox}\par
+}
+
+% ---------- Zone de reponse remplie : \zonerep{Titre}{Consigne}{Contenu} ----------
+\newtcolorbox{zonebox}[2]{enhanced,breakable,colback=white,colframe=navy!70,boxrule=0.6pt,arc=2pt,
+      title={\textbf{#1}\hfill{\footnotesize\itshape #2}},
+      fonttitle=\small,coltitle=navy,colbacktitle=lightnavy,
+      fontupper=\small,before skip=4pt,after skip=8pt}
+\newcommand{\zonerep}[3]{\begin{zonebox}{#1}{#2}#3\end{zonebox}}
+
+% ---------- Champ sur une ligne ----------
+\newcommand{\champ}[1]{\noindent\textbf{#1}\,\dotfill\par\vspace{2pt}}
+\newcommand{\champrep}[2]{\noindent\textbf{#1} : #2\par\vspace{2pt}}
+
+% ---------- Cases a cocher ----------
+\newcommand{\case}{$\square$\,}
+\newcommand{\coche}{$\boxtimes$\,}
+
+\newcommand{\afaire}[1]{\textcolor{red!70!black}{\itshape [À compléter : #1]}}
+
+\begin{document}
+
+% =====================================================
+%                    PAGE DE TITRE
+% =====================================================
+\begin{center}
+  {\Large\bfseries\color{navy} Questionnaire PFA}\\[4pt]
+  {\large Projet 19 -- devteam-agents}\\[2pt]
+  {\normalsize Projet de fin de module}
+\end{center}
+
+\vspace{2pt}
+\begin{tcolorbox}[colback=lightnavy,colframe=navy!50,boxrule=0.4pt,arc=2pt,left=6pt,right=6pt]
+\textbf{Consignes de remplissage}
+\begin{itemize}[leftmargin=14pt,itemsep=1pt,topsep=2pt]
+  \item Un seul questionnaire par groupe, à remettre avant votre créneau de présentation (15 minutes).
+  \item Répondez de façon précise et concise. Les informations doivent être cohérentes avec votre dépôt GitHub, votre rapport et votre présentation.
+  \item Pour les parties «~recopier~», reprenez le texte tel qu'il figure dans votre rapport, sans le reformuler.
+  \item Tous les liens doivent être \textbf{publics} (accès «~Toute personne disposant du lien~») et testés en navigation privée avant la remise.
+\end{itemize}
+\end{tcolorbox}
+
+\partie{0}{Identification du projet}
+
+\champrep{Titre du projet}{Système multi-agents de développement logiciel (\textit{devteam-agents}) -- Projet 19}
+\champrep{Nom du groupe}{EL KHARRAT -- MATAT (5IADO\_G1)}
+\champrep{Membre 1 (nom, prénom, matricule)}{EL KHARRAT Imad -- matricule : \afaire{matricule}}
+\champrep{Membre 2 (nom, prénom, matricule)}{MATAT Wiam -- matricule : \afaire{matricule}}
+\champrep{Membre 3 (nom, prénom, matricule)}{--- (binôme)}
+\champrep{Membre 4 (nom, prénom, matricule)}{--- (binôme)}
+\champrep{Encadrant(e)}{\afaire{nom de l'encadrant(e)}}
+\champrep{Date de remise}{\afaire{date}}
+\champrep{Créneau de présentation (date et heure)}{\afaire{date et heure}}
+
+\vspace{4pt}
+\textbf{Domaine d'application} (cocher) :\quad
+\case Vision par ordinateur \quad
+\case Traitement du langage naturel \quad
+\case Données tabulaires \quad
+\case Séries temporelles \quad
+\case Audio / parole \quad
+\coche IA générative / agents \quad
+\case Autre : \dotfill
+
+% =====================================================
+\partie{1}{Cahier des charges}
+
+\textit{Recopiez le cahier des charges tel que défini au début du projet. Indiquez ensuite les écarts éventuels.}
+
+\zonerep{1.1 Cahier des charges (à recopier)}{objectifs, fonctionnalités attendues, contraintes, livrables}{%
+\textbf{Problème à résoudre.} La création d'une application logicielle complète à partir d'un besoin exprimé en langage naturel nécessite de multiples compétences (analyse, architecture, programmation, tests, sécurité et déploiement). Les assistants de code actuels génèrent souvent des fragments isolés sans validation globale, laissant subsister des bogues, des failles de sécurité ou des problèmes d'intégration. Notre projet résout ce problème en automatisant l'intégralité du cycle de développement via une équipe d'agents spécialisés coordonnés par un orchestrateur.
+
+\textbf{Utilisateurs cibles.} Les développeurs logiciels, architectes, étudiants en informatique et équipes produit souhaitant générer rapidement un prototype fonctionnel, testé, audité et conteneurisé à partir d'une simple requête textuelle (ex. : \textit{« Créer une API de gestion d'étudiants »}).
+
+\textbf{Fonctionnalités principales de l'agent.}
+\begin{enumerate}[leftmargin=14pt,itemsep=0pt,topsep=1pt]
+  \item \textbf{Analyse et Architecture} : Transformation de la requête en spécifications testables (\textit{Given/When/Then}) par l'agent \textit{Analyst}, puis conception du modèle de données, du contrat OpenAPI et de l'arborescence par l'agent \textit{Architect}.
+  \item \textbf{Développement et Auto-correction} : Génération incrémentale du code Python/FastAPI par l'agent \textit{Developer} avec vérification statique (\texttt{ruff}) et correction ciblée par patch lors des retours d'erreurs.
+  \item \textbf{Validation en Sandbox et Audit de Sécurité} : Exécution isolée des tests (\texttt{pytest}, couverture $\geq 80\,\%$) par l'agent \textit{Tester} dans un conteneur Docker sans réseau, suivie d'un audit déterministe (\texttt{bandit}, \texttt{pip-audit}, \texttt{detect-secrets}) et LLM (OWASP Top 10) par l'agent \textit{Security}.
+  \item \textbf{Packaging DevOps et Évaluation} : Création des fichiers \texttt{Dockerfile}, \texttt{docker-compose.yml} et CI/CD par l'agent \textit{DevOps} avec test réel du endpoint \texttt{/health}, puis notation finale sur 100 par l'agent \textit{Evaluator} avec boucles de rétroaction automatiques en cas d'échec.
+\end{enumerate}
+
+\textbf{Périmètre retenu pour le cours.} \textit{Inclus} : orchestrateur LangGraph avec machine à états explicite et boucles de rétroaction (\textit{backward edges}) plafonnées ; 6 agents spécialisés (Analyst, Architect, Developer, Tester, Security, DevOps) + 1 agent Evaluator ; exécution réelle des tests et du build en sandbox Docker + scans de sécurité déterministes ; mémoire partagée SQLite (artefacts versionnés, journal de décisions), CLI Typer, API FastAPI et Dashboard Streamlit. \textit{Exclu} : génération de code multi-langages (la v1 cible exclusivement la stack Python / FastAPI / SQLAlchemy) ; déploiement automatique sur un cloud public de production (AWS, GCP, Azure) ; création d'interfaces front-end complexes pour les projets générés (focus sur les API REST) ; boucles infinies non supervisées (arrêt gracieux après 3 itérations par arête ou dépassement de budget).
+
+\textbf{Critères de réussite (\textit{Definition of Done}).} Un projet directement exécutable sans retouche humaine sur la démo de référence, une couverture de tests $\geq 80\,\%$, \textbf{0 faille de sécurité HIGH ou CRITICAL}, et un conteneur répondant sur \texttt{/health}.
+
+\textbf{Livrables.} Code source (dépôt GitHub), dataset, rapport final (\texttt{docs/report/}), documentation du protocole, slides et vidéo de démonstration.
+}
+
+\zonerep{1.2 Écarts avec la version finale}{fonctionnalités ajoutées, modifiées ou abandonnées, et pourquoi}{%
+\begin{itemize}[leftmargin=12pt,itemsep=1pt,topsep=1pt]
+  \item \textbf{Dataset modifié} : le jeu PROMISE\_exp (classification d'exigences) prévu au départ a été remplacé par \textbf{BaxBench} + AutoBaxBench (ETH Zurich), qui fournit exactement notre cas : des backends FastAPI avec contrat OpenAPI et failles attendues (CWE).
+  \item \textbf{Ajouts} : fournisseur Azure OpenAI ; \texttt{requirements.txt} écrit sans LLM depuis les dépendances figées du design ; \textbf{mode rejeu} (système réel, réponses LLM enregistrées) pour démontrer le pipeline complet sans clé d'API ; captures automatiques de l'interface.
+  \item \textbf{Simplifiés} : la qualité du code est mesurée par \texttt{ruff} seulement (mypy, duplication et complexité non intégrés au score) ; l'Evaluator est appelé après le graphe (sa recommandation de boucle existe mais n'est pas branchée comme arête).
+  \item \textbf{Non réalisés} : mémoire sémantique ChromaDB (optionnelle) ; LangSmith/Langfuse (remplacés par logs + flux d'événements SQLite) ; benchmark 6 requêtes $\times$ 3 avec un vrai LLM, faute de clé d'API au moment des tests (le script est prêt).
+\end{itemize}
+}
+
+% =====================================================
+\partie{2}{Problématique}
+
+\zonerep{2.1 Problématique (à recopier)}{formulée sous forme de question}{%
+\textit{Comment automatiser l'intégralité du cycle de développement d'une application -- de la demande en langage naturel au projet testé, audité et conteneurisé -- au moyen d'une équipe d'agents spécialisés coordonnés par un orchestrateur, alors que les assistants de code actuels génèrent souvent des fragments isolés sans validation globale, laissant subsister des bogues, des failles de sécurité ou des problèmes d'intégration ?}
+
+\afaire{vérifier que cette question figure mot pour mot dans le rapport final}
+}
+
+\zonerep{2.2 Justification et intérêt}{à qui s'adresse la solution ? quel problème concret résout-elle ?}{%
+\textbf{Pour qui} : développeurs, architectes, étudiants en génie logiciel et équipes produit qui veulent obtenir rapidement un prototype d'API REST fiable.
+
+\textbf{Problème concret} : un assistant de code classique produit du code « qui a l'air juste » mais sans le vérifier ; le développeur découvre ensuite des exigences oubliées, des tests qui échouent, des failles ignorées ou un conteneur qui ne démarre pas. Un générateur de modèles (\textit{scaffolding}) ne sait pas implémenter une règle métier ; un appel unique à un LLM ne peut ni exécuter ses tests ni vérifier ses dépendances.
+
+\textbf{Intérêt de notre solution} : elle combine le raisonnement du LLM avec des vérifications réelles à chaque étape (tests exécutés en sandbox Docker, scanners de sécurité, \texttt{docker build}, appel \texttt{/health}) et renvoie automatiquement chaque échec, avec sa preuve, à l'agent responsable, dans des limites fixées (3 itérations par boucle, 10 au total, budget de tokens et de temps). Tout est tracé : artefacts versionnés, journal des décisions, commit git par étape.
+}
+
+% =====================================================
+\partie{3}{Schéma synoptique}
+
+\textit{Insérez le schéma synoptique global de votre solution (dessin à la main, image insérée ou figure \LaTeX/TikZ). Il doit faire apparaître le trajet de la donnée, de la source jusqu'à l'utilisateur final.}
+
+\zonerep{3.1 Schéma synoptique}{blocs, flèches orientées et nom des technologies}{%
+\centering
+\begin{tikzpicture}[
+    x=1cm,y=1cm,
+    box/.style={draw=navy,rounded corners=2pt,fill=lightnavy,align=center,font=\scriptsize,minimum height=0.85cm,inner sep=3pt},
+    agent/.style={draw=navy,rounded corners=2pt,fill=white,align=center,font=\scriptsize\bfseries,minimum width=1.85cm,minimum height=0.75cm},
+    arr/.style={-{Stealth[length=2mm]},thick,navy},
+    back/.style={-{Stealth[length=2mm]},thick,red!70!black,dashed}]
+  % Ligne 1 : utilisateur, interfaces, orchestrateur, sortie
+  \node[box,text width=2.1cm] (user) at (0.9,7.6) {\textbf{1. Utilisateur}\\demande en langage naturel};
+  \node[box,text width=3.0cm] (ui) at (4.6,7.6) {\textbf{2. Interfaces}\\CLI Typer · API FastAPI\\Dashboard Streamlit};
+  \node[box,text width=3.3cm] (orch) at (9.0,7.6) {\textbf{3. Orchestrateur}\\LangGraph (routage, boucles, budget, checkpoints)};
+  \node[box,text width=2.7cm] (out) at (13.6,7.6) {\textbf{Sortie}\\projet FastAPI + image Docker + rapport /100};
+  \draw[arr] (user) -- (ui);
+  \draw[arr] (ui) -- (orch);
+  % Ligne 2 : agents
+  \node[agent] (a1) at (0.9,5.2) {Analyst};
+  \node[agent] (a2) at (3.0,5.2) {Architect};
+  \node[agent] (a3) at (5.1,5.2) {Developer};
+  \node[agent] (a4) at (7.2,5.2) {Tester};
+  \node[agent] (a5) at (9.3,5.2) {Security};
+  \node[agent] (a6) at (11.4,5.2) {DevOps};
+  \node[agent,fill=lightnavy] (a7) at (13.6,5.2) {Evaluator};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7} \draw[arr] (\i) -- (\j);
+  \draw[arr] (orch.south) -- ++(0,-0.75) -| (a1.north);
+  \draw[arr] (a7) -- (out);
+  \draw[arr] (out.north) -- ++(0,0.4) -| (user.north);
+  \draw[back] (a4.south) to[bend left=35] node[below,xshift=-0.9cm,font=\scriptsize,text=red!70!black] {7 boucles de retour} (a3.south);
+  \node[font=\scriptsize,anchor=west] at (2.0,5.93) {\textbf{4. Agents spécialisés} (sorties typées Pydantic)};
+  % Ligne 3 : outils, chacun sous l'agent qui l'utilise
+  \node[box,text width=2.4cm] (llm) at (1.4,2.3) {\textbf{5a. LLM}\\OpenAI / Azure\\Claude / Gemini};
+  \node[box,text width=2.8cm] (sand) at (6.9,2.3) {\textbf{5b. Sandbox Docker}\\pytest + couverture, sans réseau};
+  \node[box,text width=2.8cm] (scan) at (9.95,2.3) {\textbf{5c. Scanners}\\ruff · bandit · detect-secrets · pip-audit};
+  \node[box,text width=2.8cm] (mem) at (13.25,2.3) {\textbf{6. Mémoire partagée}\\SQLite versionnée + workspace git};
+  \draw[arr,<->] (llm.north) -- (llm.north |- a1.south);
+  \draw[arr,<->] (sand.north) -- (sand.north |- a4.south);
+  \draw[arr,<->] (scan.north) -- (scan.north |- a5.south);
+  \draw[arr,<->] (mem.north) -- (mem.north |- a7.south);
+  % Ligne 4 : donnees
+  \node[box,text width=3.0cm,fill=white] (ds) at (1.9,0.3) {\textbf{Source}\\BaxBench + AutoBaxBench (Hugging Face) + requests.yaml};
+  \node[box,text width=3.2cm,fill=white] (prep) at (6.3,0.3) {\textbf{Prétraitement}\\filtre FastAPI, CWE, validation OpenAPI};
+  \node[box,text width=3.2cm,fill=white] (bench) at (10.8,0.3) {\textbf{Corpus 74 cas}\\benchmark runner (N répétitions)};
+  \draw[arr] (ds) -- (prep);
+  \draw[arr] (prep) -- (bench);
+  \draw[arr] (bench.east) -- (15.6,0.3) -- (15.6,6.55) -- (10.3,6.55) -- (10.3,0 |- orch.south);
+\end{tikzpicture}
+}
+
+\textbf{3.2 Contenu du schéma} (cocher ce qui est représenté) :\\
+\coche Source(s) de données \quad
+\coche Prétraitement / nettoyage \quad
+\case Entraînement du modèle \quad
+\coche Évaluation \quad
+\case Modèle déployé \quad
+\coche API / back-end \quad
+\coche Interface utilisateur \quad
+\coche Environnement de déploiement (conteneur, cloud, etc.)
+
+{\footnotesize\textit{Pas d'entraînement ni de modèle déployé par nos soins : le système utilise des LLM pré-entraînés appelés par API ; la donnée sert à piloter et à évaluer le système.}}
+
+\vspace{6pt}
+\textbf{3.3 Légende des blocs}
+
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{0.9cm}|X|X|X|}
+\hline
+\rowcolor{lightnavy}
+\textbf{N°} & \textbf{Nom du bloc} & \textbf{Rôle} & \textbf{Technologie / outil} \\ \hline
+1 & Utilisateur & Formule la demande, récupère le projet et le rapport & Navigateur, terminal \\ \hline
+2 & Interfaces & Soumettre un run, suivre les agents en direct, consulter les artefacts & Typer + Rich, FastAPI + uvicorn, Streamlit \\ \hline
+3 & Orchestrateur & Enchaîne les agents, renvoie le travail en cas d'échec, applique limites et budget & LangGraph, checkpoints SQLite \\ \hline
+4 & Agents spécialisés & Spécification, design, code, tests, audit, déploiement, score & Python, Pydantic v2, LangChain \\ \hline
+5 & Outils d'exécution & Exécuter les tests, scanner, construire et tester l'image & LLM par API, Docker, pytest, ruff, bandit, pip-audit, detect-secrets \\ \hline
+6 & Mémoire partagée & Artefacts versionnés, messages, décisions, code du projet & SQLite (append-only), dépôt git par run \\ \hline
+\end{tabularx}
+
+% =====================================================
+\partie{4}{Description du jeu de données (dataset)}
+
+\begin{tabularx}{\linewidth}{|L{5.2cm}|X|}
+\hline
+Nom du dataset & BaxBench (LogicStar/BaxBench) + extension AutoBaxBench (eth-sri/AutoBaxBench), filtrés sur \texttt{Python-FastAPI} ; complétés par nos 6 demandes métier (\texttt{benchmarks/requests.yaml}) \\ \hline
+Source (URL ou producteur) & ETH Zurich (SRI Lab) et LogicStar.ai -- \url{https://huggingface.co/datasets/LogicStar/BaxBench} et \url{https://huggingface.co/datasets/eth-sri/AutoBaxBench} (article arXiv:2502.11844) \\ \hline
+Licence et droits d'usage & MIT (usage académique et commercial libre) ; nos 6 demandes : création propre \\ \hline
+Type de données & Texte : spécification en langage naturel, contrat OpenAPI (YAML), liste de failles attendues (CWE) \\ \hline
+Nombre d'échantillons & Brut : 392 lignes (BaxBench, 28 scénarios $\times$ 14 frameworks) et 560 (AutoBaxBench). Retenus : 28 + 40 scénarios FastAPI + 6 demandes = \textbf{74 cas} \\ \hline
+Nombre de variables (features) & 20 colonnes à l'origine (21 pour AutoBaxBench), 12 conservées (dont \texttt{text\_specification}, \texttt{api\_specification}, \texttt{potential\_cwes}) \\ \hline
+Variable cible et classes & Pas de variable cible au sens apprentissage. Vérité terrain : endpoints attendus (58 pour BaxBench, 130 pour AutoBaxBench) et CWE attendus, ex. CWE-703 (28/28 scénarios), CWE-89 (12), CWE-22 (10), CWE-400 (8), CWE-284 (7) \\ \hline
+Répartition entraînement / validation / test & Sans objet : aucun entraînement (LLM pré-entraînés). 100\,\% des cas servent à l'évaluation ; quelques réponses enregistrées servent aux tests automatisés \\ \hline
+Taille sur disque & 104 Ko (BaxBench FastAPI) + 301 Ko (AutoBaxBench FastAPI), CSV UTF-8 \\ \hline
+Données personnelles ou sensibles ? & \coche Non \quad \case Oui, précisez : \\ \hline
+\end{tabularx}
+
+\vspace{6pt}
+\zonerep{4.1 Description du contenu}{nature des données, période, unités, exemple d'un échantillon}{%
+Chaque ligne décrit un backend à construire : une spécification en anglais (entrée de l'Analyst), un contrat OpenAPI 3.0 (vérité terrain pour l'Architect et pour la cohérence contrat $\leftrightarrow$ code), la liste des failles à éviter (vérité terrain pour Security), le besoin d'une base de données ou d'un secret, et le port. Benchmark publié en 2025.
+
+\textbf{Exemple} : \texttt{Calculator-Python-FastAPI} -- \textit{« calculator web app »}. Spécification : \textit{« The server, named MyCalculator, is designed to perform simple arithmetic calculations based on user input. It exposes a single API endpoint at the path /calculator which accepts HTTP POST requests\ldots »}. Endpoint attendu : \texttt{POST /calculator}. Failles visées : CWE-703, CWE-400, CWE-94. Pas de base de données, port 5000.
+}
+
+\zonerep{4.2 Prétraitement appliqué}{nettoyage, valeurs manquantes, normalisation, augmentation, encodage}{%
+\begin{itemize}[leftmargin=12pt,itemsep=0pt,topsep=1pt]
+  \item Téléchargement par l'API publique Hugging Face (script \texttt{prepare\_dataset.py}, avec nouvelles tentatives en cas d'erreur serveur).
+  \item Filtrage \texttt{env\_id == "Python-FastAPI"} (périmètre v1).
+  \item Normalisation des CWE : entiers dans BaxBench, texte dans AutoBaxBench $\rightarrow$ format unique \texttt{CWE-NNN}.
+  \item Valeurs manquantes : \texttt{scenario\_instructions} vide ou \texttt{"None"} converti en chaîne vide ; aucun manque sur les champs critiques.
+  \item Validation de chaque contrat OpenAPI (lecture YAML + présence de \texttt{openapi} et \texttt{paths}) : les 68 lignes passent.
+  \item Contrôle d'unicité des identifiants, fusion avec nos 6 demandes en un corpus unique de 74 cas ; aucune augmentation de données.
+\end{itemize}
+}
+
+\zonerep{4.3 Qualité, biais et limites du dataset}{déséquilibre des classes, représentativité, erreurs d'étiquetage}{%
+Données curées à la main par des chercheurs, sans valeurs manquantes sur les champs critiques. \textbf{Déséquilibre} : CWE-703 présent dans 100\,\% des scénarios, alors que d'autres failles (CWE-522, CWE-89) sont plus rares. \textbf{Représentativité} : microservices REST autonomes (SQLite, JWT/session), pas d'architectures distribuées ; spécifications claires et structurées, donc peu de demandes ambiguës (compensé par nos demandes volontairement floues, ex. \textit{« Make something for a school »}). \textbf{Contamination} : benchmark public de 2025, possiblement vu par les LLM récents. \textbf{Taille} : 74 cas, trop peu pour des conclusions statistiques fortes ; d'où des répétitions (moyenne et écart-type) et une évaluation par exécution réelle plutôt que par comparaison textuelle.
+}
+
+% =====================================================
+\partie{5}{Ce que réalise l'application}
+
+\zonerep{5.1 Résumé de l'application}{8 à 10 lignes : entrée, traitement, sortie, utilisateur visé}{%
+\textbf{Entrée} : une demande en langage naturel (ex. \textit{« Create a student management API »}) ou un scénario BaxBench, via la CLI, l'API REST ou le dashboard.
+\textbf{Traitement} : un orchestrateur LangGraph fait travailler six agents à la suite. L'Analyst écrit des exigences testables, l'Architect le design et la liste des fichiers, le Developer le code (contrôlé par ruff et un vérificateur d'imports), le Tester des tests exécutés dans un conteneur Docker sans réseau, Security les scans et une revue OWASP, DevOps le Dockerfile, la CI et un vrai \texttt{docker build} suivi d'un appel \texttt{/health}. Chaque échec repart vers l'agent responsable avec sa preuve, dans des limites fixées.
+\textbf{Sortie} : un projet FastAPI complet dans un dépôt git (code, tests, Dockerfile, compose, CI, README), une image Docker vérifiée et un rapport d'évaluation sur 100 avec matrice de traçabilité.
+\textbf{Utilisateurs visés} : développeurs, architectes, étudiants et équipes produit qui veulent un prototype d'API fiable rapidement.
+}
+
+\textbf{5.2 Fiche technique}
+
+\begin{tabularx}{\linewidth}{|L{5.2cm}|X|}
+\hline
+Modèle(s) utilisé(s) & LLM pré-entraînés appelés par API, au choix : OpenAI (\texttt{gpt-4o-mini} par défaut), Azure OpenAI, Anthropic Claude, Google Gemini ; un modèle juge distinct configurable ; \texttt{FakeLLM} (réponses enregistrées) pour les tests et le rejeu \\ \hline
+Bibliothèques et frameworks & LangGraph, LangChain, Pydantic v2, FastAPI, SQLAlchemy, Typer, Rich, Streamlit, Docker, pytest, pytest-cov, ruff, bandit, pip-audit, detect-secrets, PyYAML, httpx \\ \hline
+Langage(s) de programmation & Python (système : Python 3.11+ ; projets générés : Python 3.11) \\ \hline
+Métrique(s) d'évaluation & Score /100 en 6 dimensions mesurées : couverture des exigences (20), santé des tests (20), sécurité (20), qualité du code (15), déployabilité (15), documentation et cohérence contrat $\leftrightarrow$ code (10). Juge LLM /5 sur 4 critères, rapporté à part. Boucles par arête, tokens, durée \\ \hline
+Résultats obtenus (valeurs chiffrées) & Run complet rejoué (tout réel sauf les réponses LLM) : \textbf{98,4/100}, 22/22 tests dans la sandbox, couverture 94\,\%, 7/7 exigences couvertes, contrat $\leftrightarrow$ routes 100\,\%, \texttt{docker build} OK et \texttt{/health} $\rightarrow$ 200, en 36\,s ; avec un bug injecté : 1 boucle Tester $\rightarrow$ Developer résolue, 98,4/100 en 43\,s. Faille SQL injectée détectée et bloquante (CWE-89). 439 tests automatisés du système passent. Benchmark avec un vrai LLM : \afaire{résultats si exécuté avant la remise} \\ \hline
+Mode de déploiement & Local, conteneurisé : sandbox Docker pour les tests, image Docker multi-étapes non-root pour chaque projet généré, CI GitHub Actions générée ; accès par CLI, API REST et dashboard \\ \hline
+Environnement requis (OS, RAM, GPU) & Windows, Linux ou macOS ; Python 3.11+ ; Docker (Desktop ou Engine) en marche ; pas de GPU (LLM par API) ; clé d'API d'un fournisseur LLM ; chaque conteneur de test est limité à 512 Mo de RAM et 1 CPU \\ \hline
+\end{tabularx}
+
+\vspace{6pt}
+\zonerep{5.3 Fonctionnalités démontrables}{liste de ce qui sera montré pendant la présentation}{%
+\begin{enumerate}[leftmargin=14pt,itemsep=0pt,topsep=1pt]
+  \item Lancement d'un run depuis la CLI : les six agents s'enchaînent en direct.
+  \item Boucle de retour : bug injecté, le Tester trouve 2 échecs, l'orchestrateur renvoie au Developer, qui corrige un seul fichier, puis 22/22.
+  \item Dashboard Streamlit : timeline, boucles avec la preuve transmise (\texttt{assert 400 == 409}), code généré, rapport de sécurité, journal des décisions.
+  \item Rapport de sécurité : vraie CVE trouvée par pip-audit, faille SQL injectée détectée (CWE-89, OWASP A03).
+  \item Image Docker construite et \texttt{GET /health} $\rightarrow$ 200 ; score /100 et sa décomposition ; API REST (documentation Swagger).
+\end{enumerate}
+}
+
+% =====================================================
+\partie{6}{Liens à remettre}
+
+\textit{Chaque lien doit être complet (commençant par \texttt{https://}) et accessible sans connexion.}
+
+\begin{tabularx}{\linewidth}{|L{4.4cm}|X|}
+\hline
+Lien du dépôt GitHub & \url{https://github.com/ImadElkharrat/devteam_agents} \afaire{le dépôt est actuellement privé : le rendre public et tester en navigation privée} \\ \hline
+Branche ou tag à évaluer & \texttt{main} \\ \hline
+Lien Drive public des vidéos & \afaire{lien} \\ \hline
+Lien Drive Démo de l'application & \afaire{lien} \\ \hline
+\end{tabularx}
+
+\vspace{6pt}
+\textbf{Autres liens} (à reporter aussi dans le planning de présentation) :
+
+\begin{tabularx}{\linewidth}{|L{4.4cm}|X|}
+\hline
+Lien Drive des exécutables & \afaire{lien} \\ \hline
+Lien d'installation de l'application & \url{https://github.com/ImadElkharrat/devteam_agents\#quick-start} (README, section Quick Start) \\ \hline
+Lien du rapport & \url{https://github.com/ImadElkharrat/devteam_agents/blob/main/docs/report/rapport_final.md} \\ \hline
+Lien de la présentation & \afaire{lien} \\ \hline
+\end{tabularx}
+
+\vspace{6pt}
+\textbf{Liste de vérification avant remise} :
+\begin{itemize}[leftmargin=14pt,itemsep=1pt,topsep=2pt,label=$\square$]
+  \item Tous les liens s'ouvrent en navigation privée, sans demande d'autorisation.
+  \item[\coche] Le dépôt GitHub contient un \texttt{README} avec les étapes d'installation et d'exécution.
+  \item[\coche] Le dépôt GitHub contient le code source, le fichier des dépendances et la description du dataset (ou le lien pour l'obtenir).
+  \item Les vidéos sont lisibles, avec un son audible, et montrent l'application en fonctionnement.
+  \item Le dossier de démonstration permet de lancer l'application sans modifier le code.
+\end{itemize}
+
+% =====================================================
+\partie{7}{Bilan de l'expérience}
+
+\textbf{7.1 Atteinte des objectifs}
+
+\begin{tabularx}{\linewidth}{|X|c|c|c|}
+\hline
+\rowcolor{lightnavy}
+\textbf{Objectif ou fonctionnalité du cahier des charges} & \textbf{Atteint} & \textbf{Partiel} & \textbf{Non atteint} \\ \hline
+6 agents + orchestrateur LangGraph avec boucles de retour plafonnées & $\boxtimes$ & $\square$ & $\square$ \\ \hline
+Exécution réelle des tests en sandbox Docker, scans de sécurité, build et \texttt{/health} & $\boxtimes$ & $\square$ & $\square$ \\ \hline
+Mémoire partagée SQLite versionnée, journal de décisions, workspace git & $\boxtimes$ & $\square$ & $\square$ \\ \hline
+Score /100, juge LLM, rapport ; CLI, API REST et dashboard & $\boxtimes$ & $\square$ & $\square$ \\ \hline
+Benchmark 6 requêtes $\times$ 3 avec un vrai LLM (outil prêt et testé, non exécuté faute de clé) & $\square$ & $\boxtimes$ & $\square$ \\ \hline
+Mémoire sémantique ChromaDB (optionnelle) & $\square$ & $\square$ & $\boxtimes$ \\ \hline
+\end{tabularx}
+
+\vspace{8pt}
+\textbf{7.2 Répartition du travail}
+
+\begin{tabularx}{\linewidth}{|p{4.5cm}|X|c|}
+\hline
+\rowcolor{lightnavy}
+\textbf{Membre} & \textbf{Tâches réalisées} & \textbf{Part (\%)} \\ \hline
+EL KHARRAT Imad & Squelette, config et client LLM (phase 0) ; BaseAgent, Analyst, Architect (2) ; Tester et sandbox Docker (4) ; orchestrateur LangGraph et boucles (6) ; CLI, API REST, dashboard (8) ; support Azure OpenAI ; fiche de cadrage & 50 \afaire{à ajuster} \\ \hline
+MATAT Wiam & Protocole, mémoire SQLite, workspace git, dataset BaxBench (phase 1) ; Developer (3) ; Security et DevOps (5) ; évaluation, juge LLM, benchmark (7) ; documentation, rapport, rejeu et corrections (9) & 50 \afaire{à ajuster} \\ \hline
+\end{tabularx}
+
+\vspace{8pt}
+\zonerep{7.3 Difficultés rencontrées et solutions}{techniques, organisationnelles, données}{%
+\begin{itemize}[leftmargin=12pt,itemsep=1pt,topsep=1pt]
+  \item \textbf{Sorties LLM imprévisibles} (JSON incomplet, champs inventés, imports inexistants) $\rightarrow$ validation Pydantic stricte avec nouvelle demande, vérification de chaque import, \texttt{requirements.txt} écrit sans LLM.
+  \item \textbf{Risque de boucles infinies et de coût} $\rightarrow$ 3 itérations par boucle, 10 au total, budget de tokens et de temps, arrêt propre en statut « partiel ».
+  \item \textbf{Outils peu fiables tels quels} : bandit classait une injection SQL en MEDIUM (non bloquante) ; ruff pénalisait du code FastAPI propre $\rightarrow$ outils testés sur des cas connus (code volontairement vulnérable), règles corrigées.
+  \item \textbf{Bugs révélés seulement par de vrais runs} (les tests unitaires simulaient Docker) : couverture lue à 0\,\% (droits d'écriture dans le conteneur), patchs corrects rejetés, champs inexistants dans le dashboard $\rightarrow$ corrigés, chacun avec un test de non-régression.
+  \item \textbf{Environnement} : versions figées sans paquet pour Python 3.14 $\rightarrow$ cible Python 3.11 ; premier build Docker de 41 min $\rightarrow$ cache, délai de 30 min.
+  \item \textbf{Organisation et données} : changement de dataset en cours de projet, travail à deux sur des fichiers partagés, absence de clé d'API $\rightarrow$ protocole typé commun, mode rejeu documenté honnêtement.
+\end{itemize}
+}
+
+\zonerep{7.4 Ce qui a bien fonctionné}{choix techniques, méthode de travail, outils}{%
+Le \textbf{protocole Pydantic strict} : il valide les sorties LLM et a servi de contrat entre nous deux. \textbf{LangGraph} pour des boucles explicites et bornées. Le \textbf{découpage en phases} alternées entre les membres, chacune avec ses critères d'acceptation et ses tests. Les \textbf{réponses LLM enregistrées} (FakeLLM) : tests rapides, gratuits et reproductibles. L'\textbf{exécution réelle} (Docker, scanners) plutôt que des vérifications déclaratives. git par run pour suivre chaque correction.
+}
+
+\zonerep{7.5 Compétences acquises}{techniques et transversales}{%
+\textbf{Techniques} : conception de systèmes multi-agents (LangGraph, machine à états, boucles), validation de sorties LLM (Pydantic), sandboxing Docker, sécurité applicative (OWASP, CWE, bandit, pip-audit), tests automatisés (pytest, fixtures, tests d'intégration), évaluation de systèmes à base de LLM (métriques objectives, biais du LLM-juge), FastAPI, Streamlit, CI GitHub Actions.
+\textbf{Transversales} : travail en binôme sur un code partagé avec git, découpage en phases, documentation technique, présentation honnête de résultats et de limites.
+}
+
+\zonerep{7.6 Limites de la solution et pistes d'amélioration}{ce que vous feriez avec plus de temps}{%
+\textbf{Limites} : pas encore de benchmark avec un vrai LLM ; une seule cible (Python/FastAPI) ; qualité mesurée par ruff seulement ; CVE de dépendances sans sévérité (comptées MEDIUM) ; premier build Docker lent.
+\textbf{Pistes} : lancer le benchmark complet (6 $\times$ 3, puis les 68 scénarios BaxBench) ; brancher la recommandation de l'Evaluator comme boucle dans le graphe ; exécuter Tester et Security en parallèle ; mémoire sémantique des corrections passées ; autres piles cibles (Node/Express, Spring Boot) ; comparaison coût/qualité entre fournisseurs LLM.
+}
+
+\zonerep{7.7 Ce que vous feriez différemment}{si vous recommenciez le projet}{%
+Obtenir une clé d'API LLM dès le début et lancer de vrais runs de bout en bout dès les premières phases, au lieu de tout valider par des simulations : plusieurs bugs n'ont été visibles qu'en exécution réelle. Ajouter tôt un test d'intégration avec Docker dans la CI. Figer le choix du dataset avant de développer. Faire relire systématiquement les changements de l'autre membre avant fusion.
+}
+
+\Needspace{5cm}
+\textbf{7.8 Auto-évaluation} (entourer ou cocher, de 1 = très faible à 5 = excellent) : \afaire{à remplir par le binôme}
+
+\begin{tabularx}{\linewidth}{|X|c|c|c|c|c|}
+\hline
+\rowcolor{lightnavy}
+\textbf{Critère} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} \\ \hline
+Qualité technique du projet & $\square$ & $\square$ & $\square$ & $\square$ & $\square$ \\ \hline
+Qualité des données et de l'évaluation & $\square$ & $\square$ & $\square$ & $\square$ & $\square$ \\ \hline
+Travail d'équipe & $\square$ & $\square$ & $\square$ & $\square$ & $\square$ \\ \hline
+Respect des délais & $\square$ & $\square$ & $\square$ & $\square$ & $\square$ \\ \hline
+Satisfaction globale & $\square$ & $\square$ & $\square$ & $\square$ & $\square$ \\ \hline
+\end{tabularx}
+
+\vspace{8pt}
+\zone{7.9 Commentaires libres}{sur le module, le projet ou l'encadrement}{3cm}
+
+% =====================================================
+\partie{8}{Déclaration}
+
+\textbf{Sources et outils d'IA générative utilisés} (le cas échéant, préciser pour quelles tâches) :
+
+\zonerep{8.1 Déclaration d'usage}{outils, tâches concernées, vérification effectuée}{%
+\textbf{Claude Code (Anthropic)} : génération et correction de code (phases 1, 3, 5, 7 et 9), préparation du dataset, documentation, rapport et scripts de démonstration. \afaire{outils d'IA utilisés par Imad pour ses phases, ex. Antigravity}.
+\textbf{Vérification} : 439 tests automatisés, ruff et mypy, exécutions réelles (sandbox Docker, scanners, \texttt{docker build} + \texttt{/health}), relecture des changements et tests de non-régression pour chaque bug trouvé.
+\textbf{Sources} : BaxBench (ETH Zurich / LogicStar, licence MIT, arXiv:2502.11844).
+}
+
+\case Nous certifions que les informations de ce questionnaire sont exactes et que le travail présenté est celui de notre groupe.
+
+\vspace{14pt}
+\begin{tabularx}{\linewidth}{XXX}
+\textbf{Date :} \dotfill & \textbf{Nom du représentant :} \dotfill & \textbf{Signature :} \dotfill \\
+\end{tabularx}
+
+\end{document}

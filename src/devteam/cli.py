@@ -185,7 +185,7 @@ def run(
         None,
         "--provider",
         "-p",
-        help="LLM provider (openai/azure_openai/anthropic/google/fake)",
+        help="LLM provider (openai/azure_openai/freellmapi/anthropic/google/fake)",
     ),
     model: str | None = typer.Option(
         None,

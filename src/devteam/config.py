@@ -15,6 +15,7 @@ class LLMProvider(StrEnum):
 
     OPENAI = "openai"
     AZURE_OPENAI = "azure_openai"
+    FREELLMAPI = "freellmapi"
     ANTHROPIC = "anthropic"
     GOOGLE = "google"
     FAKE = "fake"
@@ -38,6 +39,7 @@ class LLMConfig:
     max_retries: int = 3
     request_timeout: int = 120
     azure_endpoint: str = ""
+    freellmapi_endpoint: str = ""
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class Settings:
                 model=_default_model(active_provider),
                 api_key=_api_key(active_provider),
                 azure_endpoint=_azure_endpoint(active_provider),
+                freellmapi_endpoint=_freellmapi_endpoint(active_provider),
             )
         return replace(
             self, llm=replace(llm, model=model or llm.model, api_key=api_key or llm.api_key)
@@ -95,6 +98,7 @@ class Settings:
 _API_KEY_ENV_VARS: dict[LLMProvider, str] = {
     LLMProvider.OPENAI: "OPENAI_API_KEY",
     LLMProvider.AZURE_OPENAI: "AZURE_OPENAI_API_KEY",
+    LLMProvider.FREELLMAPI: "FREELLMAPI_API_KEY",
     LLMProvider.ANTHROPIC: "ANTHROPIC_API_KEY",
     LLMProvider.GOOGLE: "GOOGLE_API_KEY",
     LLMProvider.FAKE: "",
@@ -110,7 +114,13 @@ def _azure_endpoint(provider: LLMProvider) -> str:
     return os.getenv("AZURE_OPENAI_ENDPOINT", "") if provider == LLMProvider.AZURE_OPENAI else ""
 
 
+def _freellmapi_endpoint(provider: LLMProvider) -> str:
+    return os.getenv("FREELLMAPI_ENDPOINT", "") if provider == LLMProvider.FREELLMAPI else ""
+
+
 def _default_model(provider: LLMProvider) -> str:
+    if provider == LLMProvider.FREELLMAPI:
+        return "auto"
     return "gpt-6.2-sol" if provider == LLMProvider.AZURE_OPENAI else LLMConfig.model
 
 
@@ -140,6 +150,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_retries=int(os.getenv("LLM_MAX_RETRIES", "3")),
         request_timeout=int(os.getenv("LLM_REQUEST_TIMEOUT", "120")),
         azure_endpoint=_azure_endpoint(provider),
+        freellmapi_endpoint=_freellmapi_endpoint(provider),
     )
 
     judge_provider = LLMProvider((os.getenv("JUDGE_PROVIDER") or provider.value).lower())
@@ -152,6 +163,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_retries=llm.max_retries,
         request_timeout=llm.request_timeout,
         azure_endpoint=_azure_endpoint(judge_provider),
+        freellmapi_endpoint=_freellmapi_endpoint(judge_provider),
     )
 
     budget = BudgetConfig(

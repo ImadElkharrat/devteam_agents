@@ -25,6 +25,24 @@ pytest
 
 Generated projects target **Python 3.11** (their pinned dependencies may not have wheels for newer versions).
 
+### FreeLLMAPI desktop
+
+Keep the FreeLLMAPI desktop app running on the same computer as the backend.
+Copy the unified API key from the FreeLLMAPI dashboard into your local `.env`.
+
+```dotenv
+LLM_PROVIDER=freellmapi
+LLM_MODEL=auto
+FREELLMAPI_ENDPOINT=http://127.0.0.1:31415
+FREELLMAPI_API_KEY=<unified-api-key>
+JUDGE_PROVIDER=freellmapi
+JUDGE_MODEL=
+```
+
+Restart the backend after editing `.env`. The backend calls `/v1/chat/completions`.
+`auto` lets FreeLLMAPI route requests. Set `LLM_MODEL` to an ID from the gateway's
+`/v1/models` catalog to pin a model. Leave `JUDGE_MODEL` empty to reuse the generator's model.
+
 ### Azure OpenAI
 
 In Microsoft Foundry, deploy **`gpt-6.2-sol`** as **Global Standard** if available

@@ -130,6 +130,62 @@ class TestLLMClientGenerate:
 
 
 class TestLLMClientGenerateStructured:
+    @pytest.mark.parametrize(
+        ("endpoint", "content"),
+        [
+            ("", '{"name":"gateway","value":42}'),
+            ("http://127.0.0.1:31415/v1/", '```json\n{"name":"gateway","value":42}\n```'),
+        ],
+    )
+    def test_freellmapi_chat_completions(
+        self, endpoint: str, content: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def send(request: httpx.Request) -> httpx.Response:
+            assert str(request.url) == "http://127.0.0.1:31415/v1/chat/completions"
+            assert request.headers["Authorization"] == "Bearer gateway-test-key"
+            payload = json.loads(request.content)
+            assert payload["model"] == "auto"
+            assert "response_format" not in payload
+            assert '"value"' in payload["messages"][-1]["content"]
+            return httpx.Response(
+                200,
+                json={
+                    "id": "chatcmpl-test",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": "auto",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": content,
+                            },
+                            "finish_reason": "stop",
+                        }
+                    ],
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(send)) as http_client:
+            monkeypatch.setattr(
+                langchain_openai,
+                "ChatOpenAI",
+                partial(langchain_openai.ChatOpenAI, http_client=http_client),
+            )
+            client = LLMClient(
+                LLMConfig(
+                    provider=LLMProvider.FREELLMAPI,
+                    model="auto",
+                    api_key="gateway-test-key",
+                    freellmapi_endpoint=endpoint,
+                    max_retries=0,
+                )
+            )
+            assert client.generate_structured("Return a result", SimpleOutput) == SimpleOutput(
+                name="gateway", value=42
+            )
+
     @pytest.mark.parametrize("suffix", ["", "/openai/v1/"])
     def test_azure_json_mode_with_status_code_map(
         self, suffix: str, monkeypatch: pytest.MonkeyPatch

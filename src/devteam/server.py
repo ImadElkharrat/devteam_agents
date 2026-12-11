@@ -65,7 +65,7 @@ class RunCreateRequest(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="LLM provider override (e.g. 'openai', 'azure_openai', 'fake').",
+        description="LLM provider override (e.g. 'openai', 'freellmapi', 'azure_openai').",
     )
     model: str | None = Field(
         default=None,

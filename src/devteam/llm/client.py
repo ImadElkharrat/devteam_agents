@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from typing import TYPE_CHECKING, Any, TypeVar
 from urllib.parse import urlsplit
@@ -128,6 +129,25 @@ def create_chat_model(config: LLMConfig) -> BaseChatModel:
             api_key=SecretStr(config.api_key),
             base_url=f"{endpoint.scheme}://{endpoint.netloc}/openai/v1/",
             use_responses_api=False,
+            max_retries=config.max_retries,
+            timeout=config.request_timeout,
+        )
+
+    if config.provider == LLMProvider.FREELLMAPI:
+        from langchain_openai import ChatOpenAI  # noqa: PLC0415
+
+        if not config.api_key.strip():
+            msg = "FREELLMAPI_API_KEY is required for the FreeLLMAPI provider"
+            raise ValueError(msg)
+
+        endpoint = config.freellmapi_endpoint.strip() or "http://127.0.0.1:31415"
+        base_url = f"{endpoint.rstrip('/').removesuffix('/v1')}/v1/"
+        return ChatOpenAI(
+            model=config.model,
+            api_key=SecretStr(config.api_key),
+            base_url=base_url,
+            use_responses_api=False,
+            temperature=config.temperature,
             max_retries=config.max_retries,
             timeout=config.request_timeout,
         )
@@ -273,11 +293,16 @@ class LLMClient:
         Returns:
             An instance of ``output_schema``.
         """
-        azure_json_mode = self.config.provider == LLMProvider.AZURE_OPENAI
+        prompted_json = self.config.provider in (LLMProvider.AZURE_OPENAI, LLMProvider.FREELLMAPI)
         structured_model = None
-        if azure_json_mode:
-            # Azure strict schemas cannot represent some protocol fields, such as open maps.
-            structured_model = self.model.bind(response_format={"type": "json_object"})
+        if prompted_json:
+            # Azure strict schemas cannot represent open maps. FreeLLMAPI can route to
+            # models without native JSON mode, so prompt for JSON there.
+            structured_model = (
+                self.model.bind(response_format={"type": "json_object"})
+                if self.config.provider == LLMProvider.AZURE_OPENAI
+                else self.model
+            )
             prompt += _json_instruction(output_schema)
         elif hasattr(self.model, "with_structured_output"):
             try:
@@ -290,9 +315,15 @@ class LLMClient:
             for attempt in range(self.config.max_retries + 1):
                 try:
                     result = structured_model.invoke(messages)
-                    if azure_json_mode:
+                    if prompted_json:
                         self._track_usage(result)
-                        return output_schema.model_validate_json(result.content)
+                        content = re.sub(
+                            r"\A\s*```(?:json)?[ \t]*\r?\n(.*?)\r?\n```\s*\Z",
+                            r"\1",
+                            result.content,
+                            flags=re.DOTALL | re.IGNORECASE,
+                        )
+                        return output_schema.model_validate_json(content)
                     if isinstance(result, output_schema):
                         return result
                     return output_schema.model_validate(result)

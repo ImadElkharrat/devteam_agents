@@ -175,6 +175,25 @@ class TestLoadSettings:
         assert override.llm.api_key == "azure-test-key"
         assert override.llm.azure_endpoint == "https://example.openai.azure.com/"
 
+    def test_freellmapi_generator_and_judge(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("LLM_PROVIDER", "freellmapi")
+        monkeypatch.setenv("FREELLMAPI_API_KEY", "gateway-test-key")
+        monkeypatch.setenv("FREELLMAPI_ENDPOINT", "http://127.0.0.1:31415")
+        for var in ["LLM_MODEL", "JUDGE_PROVIDER", "JUDGE_MODEL"]:
+            monkeypatch.delenv(var, raising=False)
+
+        settings = load_settings()
+
+        assert settings.llm.provider == settings.judge.provider == LLMProvider.FREELLMAPI
+        assert settings.llm.model == settings.judge.model == "auto"
+        assert settings.llm.api_key == settings.judge.api_key == "gateway-test-key"
+        assert settings.llm.freellmapi_endpoint == settings.judge.freellmapi_endpoint
+        assert settings.llm.freellmapi_endpoint == "http://127.0.0.1:31415"
+        assert Settings().with_llm_overrides("freellmapi", None).llm == settings.llm
+
     def test_path_overrides(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setenv("DATA_DIR", str(tmp_path / "d"))
         monkeypatch.setenv("WORKSPACES_DIR", str(tmp_path / "w"))
